@@ -1,0 +1,32 @@
+name: Build BlockLink EXE
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - run: npm install
+      - run: npm install -D @tauri-apps/cli@latest
+      - run: npm run build
+      - run: npx tauri init --ci -A BlockLink -W BlockLink -D ../dist -P http://localhost:5173
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v1.0.0
+          releaseName: BlockLink v1.0.0
+          releaseBody: Официальный клиент BlockLink для Windows
+          releaseDraft: false
+          prerelease: false
