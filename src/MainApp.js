@@ -252,7 +252,12 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
           activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
           inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
+          h('div', { className: 'flex items-center gap-2' },
+          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
+          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
           h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
+        )
         )
         ),
         inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-4 flex items-center justify-between' },
@@ -269,6 +274,23 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           h('div', { className: 'flex items-center gap-2' },
             h('span', { className: 'text-xs text-zinc-400 mr-2' }, callSecondsLeft > 0 ? 'Ожидание ответа: ' + callSecondsLeft + 'с...' : 'Звонок активен'),
             h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800' }, h(isMuted ? MicOff : Mic, { size: 15 })),
+            h('button', { onClick: endCall, className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-500' }, 'Завершить')
+          )
+        ),
+        inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-4 flex items-center justify-between' },
+          h('div', { className: 'flex items-center gap-4' },
+            h('div', { className: 'flex flex-col items-center gap-1' },
+              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, { isOwner, avatarUrl: profile.avatarUrl, eyeColor: profile.eyeColor })),
+              h('span', { className: 'text-[11px] font-semibold text-emerald-400' }, profile.nickname)
+            ),
+            roomCallData && roomCallData.hostUid !== authUser.uid && h('div', { className: 'flex flex-col items-center gap-1' },
+              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, {})),
+              h('span', { className: 'text-[11px] font-semibold text-zinc-200' }, roomCallData.hostName)
+            )
+          ),
+          h('div', { className: 'flex items-center gap-2' },
+            h('span', { className: 'text-xs text-zinc-400 mr-2' }, callSecondsLeft > 0 ? 'Ожидание ответа: ' + callSecondsLeft + 'с...' : 'Звонок активен'),
+            h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800' }, h(muted ? MicOff : Mic, { size: 15 })),
             h('button', { onClick: endCall, className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-500' }, 'Завершить')
           )
         ),
@@ -294,4 +316,5 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
 
