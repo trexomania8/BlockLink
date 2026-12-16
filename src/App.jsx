@@ -79,7 +79,7 @@ export default function App() {
           h('div', { className: 'w-8 h-8 bg-zinc-900 border border-zinc-700 rounded-lg flex items-center justify-center text-white text-xs' }, 'BL'),
           h('span', null, 'BLOCK', h('span', { className: 'text-zinc-500' }, 'LINK'))
         ),
-        h('button', { onClick: () => alert('Установщик .exe будет доступен после сборки на GitHub'), className: 'flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-lg text-sm transition' }, h(Download, { size: 16 }), ' Скачать клиент (.exe)')
+        h('button', { onClick: () => { window.location.href = 'https://github.com'; }, className: 'flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-lg text-sm transition' }, h(Download, { size: 16 }), ' Скачать клиент (.exe)')
       ),
       h('div', { className: 'max-w-md w-full mx-auto bg-[#101014] border border-zinc-800 p-8 rounded-2xl shadow-2xl' },
         h('h1', { className: 'text-2xl font-bold mb-1' }, isRegister ? 'Создание аккаунта' : 'Авторизация в BlockLink'),
@@ -110,7 +110,7 @@ export default function App() {
         h('p', { className: 'text-zinc-400 text-sm mb-6' }, 'Выберите основной сервер и укажите ваш никнейм.'),
         h('div', { className: 'grid grid-cols-3 gap-3 mb-6' },
           Object.entries(SERVERS).map(([key, srv]) =>
-            h('button', { key, type: 'button', onClick: () => { setSelectedServer(key); setPrivilege(srv.privileges[0]); }, className: `p-3 rounded-xl border text-center transition font-semibold text-sm ${selectedServer === key ? srv.badgeStyle : 'border-zinc-800 bg-[#070709] text-zinc-500 hover:text-zinc-300'}` }, srv.name)
+            h('button', { key, type: 'button', onClick: () => { window.location.href = 'https://github.com'; }, className: `p-3 rounded-xl border text-center transition font-semibold text-sm ${selectedServer === key ? srv.badgeStyle : 'border-zinc-800 bg-[#070709] text-zinc-500 hover:text-zinc-300'}` }, srv.name)
           )
         ),
         h('div', { className: 'space-y-4 mb-6' },
@@ -133,3 +133,4 @@ export default function App() {
 
   return h(MainApp, { authUser, profile, setProfile, isOwner });
 }
+
