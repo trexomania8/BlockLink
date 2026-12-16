@@ -1,8 +1,9 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { Download, CheckCircle } from 'lucide-react';
+import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { CheckCircle, ArrowLeft } from 'lucide-react';
 import { OWNER_EMAIL, auth, db, SERVERS } from './config.js';
+import LandingPage from './LandingPage.js';
 import MainApp from './MainApp.js';
 
 const h = React.createElement;
@@ -11,11 +12,13 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showAuth, setShowAuth] = useState(false);
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [nickname, setNickname] = useState('');
+  const [nickError, setNickError] = useState('');
   const [selectedServer, setSelectedServer] = useState('holyworld');
   const [privilege, setPrivilege] = useState('Игрок');
 
@@ -34,8 +37,10 @@ export default function App() {
             new Promise((_, rej) => setTimeout(() => rej('timeout'), 2000))
           ]);
           if (snap?.exists()) {
-            setProfile(snap.data());
-            localStorage.setItem(`bl_prof_${user.uid}`, JSON.stringify(snap.data()));
+            const p = { ...snap.data(), online: true };
+            setProfile(p);
+            localStorage.setItem(`bl_prof_${user.uid}`, JSON.stringify(p));
+            setDoc(doc(db, 'users', user.uid), { online: true }, { merge: true }).catch(() => {});
           }
         } catch {}
       } else setProfile(null);
@@ -58,12 +63,25 @@ export default function App() {
 
   const saveProfile = async (e) => {
     e.preventDefault();
-    if (!nickname.trim()) return;
+    setNickError('');
+    const cleanNick = nickname.trim();
+    if (!cleanNick) return;
+
+    try {
+      const q = query(collection(db, 'users'), where('nicknameLower', '==', cleanNick.toLowerCase()));
+      const existing = await getDocs(q);
+      if (!existing.empty) {
+        setNickError('Этот юзернейм уже занят другим игроком! Придумайте другой.');
+        return;
+      }
+    } catch {}
+
     const newProfile = {
-      uid: authUser.uid, nickname: nickname.trim(), server: selectedServer, privilege, isOwner,
+      uid: authUser.uid, nickname: cleanNick, nicknameLower: cleanNick.toLowerCase(),
+      server: selectedServer, privilege, isOwner, online: true, friends: [],
       bio: isOwner ? 'Создатель и владелец BlockLink.' : 'Ищу тиммейтов для совместной игры.',
       bannerColor: isOwner ? 'from-yellow-900/50 via-zinc-900 to-black' : 'from-zinc-800 via-zinc-900 to-black',
-      showInventory: true
+      showInventory: true, liveInventory: []
     };
     localStorage.setItem(`bl_prof_${authUser.uid}`, JSON.stringify(newProfile));
     setProfile(newProfile);
@@ -72,14 +90,15 @@ export default function App() {
 
   if (loading) return h('div', { className: 'min-h-screen bg-[#070709] text-zinc-400 flex items-center justify-center' }, 'Загрузка BlockLink...');
 
+  if (!authUser && !showAuth) {
+    return h(LandingPage, { onOpenAuth: () => setShowAuth(true) });
+  }
+
   if (!authUser) {
     return h('div', { className: 'min-h-screen bg-[#070709] text-zinc-100 flex flex-col justify-between p-6 font-sans select-none' },
       h('header', { className: 'flex justify-between items-center max-w-6xl mx-auto w-full py-3 border-b border-zinc-800/80' },
-        h('div', { className: 'flex items-center gap-2.5 font-bold text-xl tracking-wider' },
-          h('div', { className: 'w-8 h-8 bg-zinc-900 border border-zinc-700 rounded-lg flex items-center justify-center text-white text-xs' }, 'BL'),
-          h('span', null, 'BLOCK', h('span', { className: 'text-zinc-500' }, 'LINK'))
-        ),
-        h('button', { onClick: () => { window.location.href = 'https://github.com'; }, className: 'flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-lg text-sm transition' }, h(Download, { size: 16 }), ' Скачать клиент (.exe)')
+        h('button', { onClick: () => setShowAuth(false), className: 'flex items-center gap-2 text-xs text-zinc-400 hover:text-white transition' }, h(ArrowLeft, { size: 15 }), ' На главную'),
+        h('div', { className: 'font-bold text-lg tracking-wider' }, 'BLOCK', h('span', { className: 'text-zinc-500' }, 'LINK'))
       ),
       h('div', { className: 'max-w-md w-full mx-auto bg-[#101014] border border-zinc-800 p-8 rounded-2xl shadow-2xl' },
         h('h1', { className: 'text-2xl font-bold mb-1' }, isRegister ? 'Создание аккаунта' : 'Авторизация в BlockLink'),
@@ -107,16 +126,17 @@ export default function App() {
       h('div'),
       h('form', { onSubmit: saveProfile, className: 'max-w-lg w-full mx-auto bg-[#101014] border border-zinc-800 p-8 rounded-2xl shadow-2xl' },
         h('h2', { className: 'text-xl font-bold mb-1' }, 'Привязка игрового профиля'),
-        h('p', { className: 'text-zinc-400 text-sm mb-6' }, 'Выберите основной сервер и укажите ваш никнейм.'),
+        h('p', { className: 'text-zinc-400 text-sm mb-6' }, 'Выберите основной сервер и придумайте уникальный юзернейм.'),
+        nickError && h('div', { className: 'bg-red-500/10 border border-red-500/40 text-red-400 text-xs p-3 rounded-lg mb-4' }, nickError),
         h('div', { className: 'grid grid-cols-3 gap-3 mb-6' },
           Object.entries(SERVERS).map(([key, srv]) =>
-            h('button', { key, type: 'button', onClick: () => { window.location.href = 'https://github.com'; }, className: `p-3 rounded-xl border text-center transition font-semibold text-sm ${selectedServer === key ? srv.badgeStyle : 'border-zinc-800 bg-[#070709] text-zinc-500 hover:text-zinc-300'}` }, srv.name)
+            h('button', { key, type: 'button', onClick: () => { setSelectedServer(key); setPrivilege(srv.privileges[0]); }, className: `p-3 rounded-xl border text-center transition font-semibold text-sm ${selectedServer === key ? srv.badgeStyle : 'border-zinc-800 bg-[#070709] text-zinc-500 hover:text-zinc-300'}` }, srv.name)
           )
         ),
         h('div', { className: 'space-y-4 mb-6' },
           h('div', null,
-            h('label', { className: 'block text-xs uppercase text-zinc-500 mb-1' }, 'Игровой никнейм'),
-            h('input', { type: 'text', required: true, placeholder: 'Введите ваш ник на сервере', value: nickname, onChange: e => setNickname(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-zinc-500' })
+            h('label', { className: 'block text-xs uppercase text-zinc-500 mb-1' }, 'Уникальный юзернейм'),
+            h('input', { type: 'text', required: true, placeholder: 'Например: Trexomania', value: nickname, onChange: e => setNickname(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-zinc-500' })
           ),
           h('div', null,
             h('label', { className: 'block text-xs uppercase text-zinc-500 mb-1' }, 'Привилегия на сервере'),
@@ -133,4 +153,3 @@ export default function App() {
 
   return h(MainApp, { authUser, profile, setProfile, isOwner });
 }
-

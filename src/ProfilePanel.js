@@ -1,9 +1,9 @@
 ﻿import React, { useState } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Crown, Eye, EyeOff, Edit3, Check, X, Upload } from 'lucide-react';
-import { SERVERS, DEFAULT_INVENTORY, PixelPlayerHead } from './config.js';
+import { db, SERVERS, PixelPlayerHead } from './config.js';
 
 const h = React.createElement;
-
 const BANNERS = [
   'from-zinc-800 via-zinc-900 to-black',
   'from-cyan-950/80 via-orange-950/60 to-black',
@@ -11,11 +11,11 @@ const BANNERS = [
   'from-emerald-950/70 via-zinc-900 to-black',
   'from-purple-950/70 via-zinc-900 to-black'
 ];
-
 const EYE_COLORS = ['#38bdf8', '#facc15', '#4ade80', '#f87171', '#c084fc', '#ffffff'];
 
 export default function ProfilePanel({ profile, viewedProfile, setViewedProfile, isOwner, updateProfileField }) {
   const [editing, setEditing] = useState(false);
+  const [err, setErr] = useState('');
   const [nick, setNick] = useState(profile.nickname);
   const [srv, setSrv] = useState(profile.server);
   const [priv, setPriv] = useState(profile.privilege);
@@ -27,18 +27,17 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
 
   const displayedProfile = viewedProfile || profile;
   const displayedServer = SERVERS[displayedProfile.server] || SERVERS.holyworld;
+  const liveInv = Array.isArray(displayedProfile.liveInventory) ? displayedProfile.liveInventory : [];
 
   const openEditor = () => {
-    setNick(profile.nickname);
-    setSrv(profile.server);
-    setPriv(profile.privilege);
-    setBio(profile.bio || '');
-    setAvatarUrl(profile.avatarUrl || '');
-    setBannerUrl(profile.bannerUrl || '');
-    setEyeColor(profile.eyeColor || '');
+    setErr('');
+    setNick(profile.nickname); setSrv(profile.server); setPriv(profile.privilege);
+    setBio(profile.bio || ''); setAvatarUrl(profile.avatarUrl || '');
+    setBannerUrl(profile.bannerUrl || ''); setEyeColor(profile.eyeColor || '');
     setBannerColor(profile.bannerColor || BANNERS[0]);
     setEditing(true);
   };
+
   const handleImageFile = (e, setter) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -47,10 +46,8 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const max = 256;
-        const scale = Math.min(max / img.width, max / img.height, 1);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
+        const scale = Math.min(256 / img.width, 256 / img.height, 1);
+        canvas.width = img.width * scale; canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         setter(canvas.toDataURL('image/jpeg', 0.85));
       };
@@ -60,14 +57,23 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
   };
 
   const saveChanges = async () => {
-    if (!nick.trim()) return;
+    const cleanNick = nick.trim();
+    if (!cleanNick) return;
+    setErr('');
+    if (cleanNick.toLowerCase() !== profile.nickname.toLowerCase()) {
+      try {
+        const q = query(collection(db, 'users'), where('nicknameLower', '==', cleanNick.toLowerCase()));
+        const snap = await getDocs(q);
+        if (!snap.empty) { setErr('Этот юзернейм уже занят!'); return; }
+      } catch {}
+    }
     await updateProfileField({
-      nickname: nick.trim(), server: srv, privilege: priv,
-      bio: bio.trim(), avatarUrl, bannerUrl, eyeColor, bannerColor
+      nickname: cleanNick, nicknameLower: cleanNick.toLowerCase(),
+      server: srv, privilege: priv, bio: bio.trim(),
+      avatarUrl, bannerUrl, eyeColor, bannerColor
     });
     setEditing(false);
   };
-
   return h('div', { className: 'w-72 bg-[#0C0C10] border-l border-zinc-800/80 flex flex-col' },
     h('div', { className: `h-24 bg-gradient-to-r ${editing ? bannerColor : displayedProfile.bannerColor} relative border-b border-zinc-800 overflow-hidden` },
       (editing ? bannerUrl : displayedProfile.bannerUrl) && h('img', { src: editing ? bannerUrl : displayedProfile.bannerUrl, alt: 'banner', className: 'w-full h-full object-cover' }),
@@ -80,10 +86,11 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
         h(PixelPlayerHead, { isOwner: displayedProfile.isOwner, avatarUrl: editing ? avatarUrl : displayedProfile.avatarUrl, eyeColor: editing ? eyeColor : displayedProfile.eyeColor })
       ),
       editing
-        ? h('div', { className: 'space-y-3 bg-[#070709] p-3 rounded-xl border border-zinc-800' },
+        ? h('div', { className: 'space-y-2.5 bg-[#070709] p-3 rounded-xl border border-zinc-800' },
+            err && h('div', { className: 'text-[10px] text-red-400 bg-red-500/10 border border-red-500/30 p-1.5 rounded' }, err),
             h('div', null,
-              h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Никнейм'),
-              h('input', { type: 'text', value: nick, onChange: e => setNick(e.target.value), className: 'w-full bg-[#101014] border border-zinc-800 rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-zinc-500' })
+              h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Уникальный юзернейм'),
+              h('input', { type: 'text', value: nick, onChange: e => setNick(e.target.value), className: 'w-full bg-[#101014] border border-zinc-800 rounded px-2.5 py-1.5 text-xs focus:outline-none' })
             ),
             h('div', null,
               h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Аватарка с ПК'),
@@ -102,7 +109,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
               )
             ),
             h('div', null,
-              h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Фон шапки (Баннер)'),
+              h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Фон шапки'),
               h('div', { className: 'flex items-center gap-1.5 mb-1.5' },
                 h('label', { className: 'flex-1 cursor-pointer bg-[#101014] hover:bg-zinc-900 border border-zinc-800 rounded px-2 py-1.5 text-[11px] text-center flex items-center justify-center gap-1 text-zinc-300' },
                   h(Upload, { size: 11 }), ' Картинка шапки',
@@ -141,8 +148,8 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             h('div', { className: 'flex items-center gap-1.5' }, h('h3', { className: 'font-bold text-lg' }, displayedProfile.nickname), displayedProfile.isOwner && h(Crown, { size: 16, className: 'text-yellow-400' })),
             displayedProfile.isOwner && h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-yellow-400 mt-0.5' }, 'Владелец BlockLink'),
             h('div', { className: `inline-block text-xs font-semibold px-2.5 py-1 rounded-md border mt-2 mb-3 ${displayedServer.badgeStyle}` }, `${displayedServer.name} • ${displayedProfile.privilege}`),
-            h('p', { className: 'text-xs text-zinc-400 bg-[#070709] p-3 rounded-xl border border-zinc-800/80 mb-5 break-words' }, displayedProfile.bio),
-                        !viewedProfile && h('div', { className: 'mb-4 bg-[#070709] border border-zinc-800 rounded-xl p-2.5' },
+            h('p', { className: 'text-xs text-zinc-400 bg-[#070709] p-3 rounded-xl border border-zinc-800/80 mb-4 break-words' }, displayedProfile.bio),
+            !viewedProfile && h('div', { className: 'mb-4 bg-[#070709] border border-zinc-800 rounded-xl p-2.5' },
               h('div', { className: 'text-[10px] uppercase text-zinc-500 mb-1.5 font-semibold' }, 'Синхронизация с Minecraft'),
               h('div', { className: 'flex gap-1.5' },
                 h('select', { id: 'mcVer', className: 'bg-[#101014] border border-zinc-800 rounded px-2 py-1 text-[11px] text-zinc-200' },
@@ -155,9 +162,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
                     try {
                       const res = await window.require('electron').ipcRenderer.invoke('install-mc-mod', ver);
                       alert(res.msg);
-                    } catch {
-                      alert('Установка моста доступна в десктопном клиенте BlockLink.exe');
-                    }
+                    } catch { alert('Установка моста доступна в клиенте BlockLink.exe'); }
                   },
                   className: 'flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 rounded px-2 py-1 text-[11px] font-semibold transition'
                 }, 'Установить мост')
@@ -167,17 +172,18 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
               h('span', { className: 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500' }, `Инвентарь ${viewedProfile && isOwner ? '(Владелец)' : ''}`),
               !viewedProfile && h('button', { onClick: () => updateProfileField({ showInventory: !profile.showInventory }), className: 'text-xs flex items-center gap-1 text-zinc-400 hover:text-white' }, profile.showInventory ? [h(EyeOff, { key: 'i', size: 12 }), ' Скрыть'] : [h(Eye, { key: 'i', size: 12 }), ' Показать'])
             ),
-            displayedProfile.showInventory || (viewedProfile && isOwner)
-              ? h('div', { className: 'grid grid-cols-2 gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
-                  (displayedProfile.liveInventory || DEFAULT_INVENTORY).map(item =>
-                    h('div', { key: item.id, className: `bg-[#111115] border rounded-lg px-2.5 py-2 flex items-center justify-center hover:border-zinc-500 transition ${item.rarity}` },
-                      h('span', { className: 'text-[10px] font-medium text-center leading-tight' }, item.name)
+            !displayedProfile.showInventory && !(viewedProfile && isOwner)
+              ? h('div', { className: 'text-center py-6 bg-[#070709] rounded-xl border border-zinc-800/60 text-xs text-zinc-600' }, 'Инвентарь скрыт игроком')
+              : liveInv.length > 0
+                ? h('div', { className: 'grid grid-cols-2 gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
+                    liveInv.map((item, idx) =>
+                      h('div', { key: idx, className: `bg-[#111115] border rounded-lg px-2.5 py-2 flex items-center justify-center ${item.rarity || 'text-zinc-300 border-zinc-800'}` },
+                        h('span', { className: 'text-[10px] font-medium text-center leading-tight' }, item.name)
+                      )
                     )
                   )
-                )
-              : h('div', { className: 'text-center py-6 bg-[#070709] rounded-xl border border-zinc-800/60 text-xs text-zinc-600' }, 'Инвентарь скрыт игроком')
+                : h('div', { className: 'text-center py-6 px-3 bg-[#070709] rounded-xl border border-zinc-800/60 text-[11px] text-zinc-500 leading-relaxed' }, 'Инвентарь пуст. Подключите мост Minecraft, чтобы видеть предметы.')
           )
     )
   );
 }
-
