@@ -1,4 +1,4 @@
-name: Build BlockLink EXE
+name: Build BlockLink EXE & Site
 on:
   push:
     branches: [ main ]
@@ -6,9 +6,11 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
-  build-windows:
+  build-all:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,21 +19,24 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
-      - name: Create Electron wrapper
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: './dist'
+      - uses: actions/deploy-pages@v4
+      - name: Package Windows EXE
         run: |
           npm install -D electron electron-builder
           node -e '
             const fs = require("fs");
-            fs.writeFileSync("electron.js", `
-              const { app, BrowserWindow } = require("electron");
-              app.whenReady().then(() => {
-                const win = new BrowserWindow({ width: 1280, height: 800, autoHideMenuBar: true, backgroundColor: "#070709" });
-                win.loadFile("dist/index.html");
-              });
-            `);
             const pkg = JSON.parse(fs.readFileSync("package.json"));
             pkg.main = "electron.js";
-            pkg.build = { appId: "ru.blocklink.app", productName: "BlockLink", files: ["dist/**/*", "electron.js"], win: { target: "nsis" } };
+            pkg.build = {
+              appId: "ru.blocklink.app",
+              productName: "BlockLink",
+              files: ["dist/**/*", "electron.js", "mods-bin/**/*"],
+              win: { target: "nsis" }
+            };
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
           '
           npx electron-builder --win --publish always
