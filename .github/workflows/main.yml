@@ -15,18 +15,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
       - run: npm install
-      - run: npm install -D @tauri-apps/cli@latest
       - run: npm run build
-      - run: npx tauri init --ci -A BlockLink -W BlockLink -D ../dist -P http://localhost:5173
-      - uses: tauri-apps/tauri-action@v0
+      - name: Create Electron wrapper
+        run: |
+          npm install -D electron electron-builder
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("electron.js", `
+              const { app, BrowserWindow } = require("electron");
+              app.whenReady().then(() => {
+                const win = new BrowserWindow({ width: 1280, height: 800, autoHideMenuBar: true, backgroundColor: "#070709" });
+                win.loadFile("dist/index.html");
+              });
+            `);
+            const pkg = JSON.parse(fs.readFileSync("package.json"));
+            pkg.main = "electron.js";
+            pkg.build = { appId: "ru.blocklink.app", productName: "BlockLink", files: ["dist/**/*", "electron.js"], win: { target: "nsis" } };
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
+          '
+          npx electron-builder --win --publish always
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: v1.0.0
-          releaseName: BlockLink v1.0.0
-          releaseBody: Официальный клиент BlockLink для Windows
-          releaseDraft: false
-          prerelease: false
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
