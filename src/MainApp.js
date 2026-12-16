@@ -24,6 +24,23 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [friendHandItem, setFriendHandItem] = useState(HAND_ITEMS[5]);
 
   const peerInstance = useRef(null);
+  useEffect(() => {
+    try {
+      const { ipcRenderer } = window.require('electron');
+      const handler = (_, data) => {
+        if (data?.hand) {
+          const item = { id: 'mc', name: data.hand, rarity: 'text-emerald-400 border-emerald-500/40' };
+          setMyHandItem(item);
+          if (dataConnRef.current?.open) dataConnRef.current.send({ type: 'hand', item });
+        }
+        if (Array.isArray(data?.inventory)) {
+          updateProfileField({ liveInventory: data.inventory });
+        }
+      };
+      ipcRenderer.on('mc-sync', handler);
+      return () => ipcRenderer.removeListener('mc-sync', handler);
+    } catch {}
+  }, []);
   const currentCallRef = useRef(null);
   const dataConnRef = useRef(null);
   const localStream = useRef(null);
@@ -233,3 +250,4 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+

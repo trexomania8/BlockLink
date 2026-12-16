@@ -142,13 +142,34 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             displayedProfile.isOwner && h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-yellow-400 mt-0.5' }, 'Владелец BlockLink'),
             h('div', { className: `inline-block text-xs font-semibold px-2.5 py-1 rounded-md border mt-2 mb-3 ${displayedServer.badgeStyle}` }, `${displayedServer.name} • ${displayedProfile.privilege}`),
             h('p', { className: 'text-xs text-zinc-400 bg-[#070709] p-3 rounded-xl border border-zinc-800/80 mb-5 break-words' }, displayedProfile.bio),
+                        !viewedProfile && h('div', { className: 'mb-4 bg-[#070709] border border-zinc-800 rounded-xl p-2.5' },
+              h('div', { className: 'text-[10px] uppercase text-zinc-500 mb-1.5 font-semibold' }, 'Синхронизация с Minecraft'),
+              h('div', { className: 'flex gap-1.5' },
+                h('select', { id: 'mcVer', className: 'bg-[#101014] border border-zinc-800 rounded px-2 py-1 text-[11px] text-zinc-200' },
+                  ['1.16.5', '1.18.2', '1.19.4', '1.20.1', '1.20.4', '1.21.1', '1.21.4'].map(v => h('option', { key: v, value: v }, v))
+                ),
+                h('button', {
+                  type: 'button',
+                  onClick: async () => {
+                    const ver = document.getElementById('mcVer').value;
+                    try {
+                      const res = await window.require('electron').ipcRenderer.invoke('install-mc-mod', ver);
+                      alert(res.msg);
+                    } catch {
+                      alert('Установка моста доступна в десктопном клиенте BlockLink.exe');
+                    }
+                  },
+                  className: 'flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 rounded px-2 py-1 text-[11px] font-semibold transition'
+                }, 'Установить мост')
+              )
+            ),
             h('div', { className: 'flex items-center justify-between mb-2.5' },
               h('span', { className: 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500' }, `Инвентарь ${viewedProfile && isOwner ? '(Владелец)' : ''}`),
               !viewedProfile && h('button', { onClick: () => updateProfileField({ showInventory: !profile.showInventory }), className: 'text-xs flex items-center gap-1 text-zinc-400 hover:text-white' }, profile.showInventory ? [h(EyeOff, { key: 'i', size: 12 }), ' Скрыть'] : [h(Eye, { key: 'i', size: 12 }), ' Показать'])
             ),
             displayedProfile.showInventory || (viewedProfile && isOwner)
               ? h('div', { className: 'grid grid-cols-2 gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
-                  DEFAULT_INVENTORY.map(item =>
+                  (displayedProfile.liveInventory || DEFAULT_INVENTORY).map(item =>
                     h('div', { key: item.id, className: `bg-[#111115] border rounded-lg px-2.5 py-2 flex items-center justify-center hover:border-zinc-500 transition ${item.rarity}` },
                       h('span', { className: 'text-[10px] font-medium text-center leading-tight' }, item.name)
                     )
@@ -159,3 +180,4 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
     )
   );
 }
+
