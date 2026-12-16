@@ -1,10 +1,8 @@
 ﻿import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   base: '/BlockLink/',
-  plugins: [react()],
-  resolve: {
-    dedupe: ['react', 'react-dom'],
-  },
+  plugins: [react(), tailwindcss()],
 });
