@@ -336,7 +336,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     });
     callTimerRef.current = setInterval(() => {
       setCallSecondsLeft(prev => {
-        if (prev <= 1) { clearInterval(callTimerRef.current); return 0; }
+        if (prev <= 1) { clearInterval(callTimerRef.current); endCall(); return 0; }
         return prev - 1;
       });
     }, 1000);
@@ -368,3 +368,4 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     });
     setShowInviteModal(false);
   };
+
