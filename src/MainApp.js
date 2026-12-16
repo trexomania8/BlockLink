@@ -189,7 +189,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           h('button', {
             key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }),
             className: `w-12 h-12 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${activeChat?.room === c.room ? 'bg-zinc-800 border-white text-white' : 'bg-[#0E0E12] border-zinc-800 text-zinc-400 hover:border-zinc-600'}`
-          }, c.name.slice(0, 3).toUpperCase())
+          }, (c.name || 'КЛН').slice(0, 3).toUpperCase())
         ),
         h('button', {
           onClick: () => setShowCreateClan(!showCreateClan), title: 'Создать свой клан',
@@ -249,17 +249,8 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
         h('div', { className: 'h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-2.5' }, h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат или найдите друга'), isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Режим владельца')),
           h('div', { className: 'flex items-center gap-2' },
-          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
-          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
-          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
-          h('div', { className: 'flex items-center gap-2' },
-          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
-          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
-          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
-        h('div', { className: 'flex items-center gap-2' },
-          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
-          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
-          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
+          activeChat && !inCall && h('button', { onClick: () => { setShowCallBox(true); if (targetPeerId) startCall(); }, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), ' Сбросить звонок'),
           h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
         )
         )
@@ -321,5 +312,6 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
 
 
