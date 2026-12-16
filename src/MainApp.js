@@ -256,7 +256,12 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
           activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
           inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
+        h('div', { className: 'flex items-center gap-2' },
+          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
+          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
           h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
+        )
         )
         )
         ),
