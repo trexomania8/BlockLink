@@ -59,8 +59,12 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   }, []);
   useEffect(() => {
     if (!activeChat) { setMessages([]); return; }
-    const q = query(collection(db, 'messages'), where('room', '==', activeChat.room), orderBy('createdAt', 'asc'), limit(50));
-    return onSnapshot(q, (snap) => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() }))), () => setMessages([]));
+    const q = query(collection(db, 'messages'), where('room', '==', activeChat.room));
+    return onSnapshot(q, (snap) => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+      setMessages(list);
+    });
   }, [activeChat]);
 
   useEffect(() => {
@@ -90,15 +94,28 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     setSearchMsg(''); setSearchResult(null);
     const clean = searchQuery.trim().toLowerCase();
     if (!clean) return;
-    if (clean === profile.nickname.toLowerCase()) { setSearchMsg('Это твой собственный аккаунт'); return; }
     try {
-      const q = query(collection(db, 'users'), where('nicknameLower', '==', clean));
-      const snap = await getDocs(q);
-      if (snap.empty) { setSearchMsg('Игрок не найден'); return; }
-      setSearchResult(snap.docs[0].data());
+      const snap = await getDocs(collection(db, 'users'));
+      const matches = snap.docs
+        .map(d => ({ uid: d.id, ...d.data() }))
+        .filter(u => (u.nickname || '').toLowerCase().includes(clean) && u.uid !== authUser.uid);
+      if (matches.length === 0) { setSearchMsg('Игроки не найдены'); return; }
+      setSearchResult(matches);
     } catch { setSearchMsg('Ошибка поиска'); }
   };
 
+  const addUserToChat = async (targetUser) => {
+    if (!activeChat || activeChat.type !== 'clan') { setSearchMsg('Сначала откройте чат клана слева'); return; }
+    const targetRef = doc(db, 'users', targetUser.uid);
+    const targetSnap = await getDoc(targetRef);
+    if (targetSnap.exists()) {
+      const existingClans = Array.isArray(targetSnap.data().clans) ? targetSnap.data().clans : [];
+      if (!existingClans.some(c => c.room === activeChat.room)) {
+        await setDoc(targetRef, { clans: [...existingClans, { id: activeChat.room, name: activeChat.title, room: activeChat.room }] }, { merge: true });
+      }
+      setSearchMsg('Игрок ' + targetUser.nickname + ' добавлен в ' + activeChat.title);
+    }
+  };
   const addFriend = async (targetUser) => {
     if (friends.some(f => f.uid === targetUser.uid)) { setSearchMsg('Уже в друзьях'); return; }
     const room = [authUser.uid, targetUser.uid].sort().join('_');
@@ -207,12 +224,17 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
             h('button', { type: 'submit', className: 'absolute right-2 top-1.5 text-zinc-400 hover:text-white' }, h(Search, { size: 14 }))
           ),
           searchMsg && h('div', { className: 'text-[11px] text-zinc-400 px-1' }, searchMsg),
-          searchResult && h('div', { className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 flex items-center justify-between' },
-            h('div', { className: 'min-w-0' },
-              h('div', { className: 'text-xs font-bold truncate' }, searchResult.nickname),
-              h('div', { className: 'text-[10px] text-zinc-400' }, (SERVERS[searchResult.server] || SERVERS.holyworld).name)
-            ),
-            h('button', { onClick: () => addFriend(searchResult), className: 'bg-white text-black text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 hover:bg-zinc-200' }, h(UserPlus, { size: 12 }), ' Добавить')
+          Array.isArray(searchResult) && h('div', { className: 'space-y-1.5' },
+            searchResult.map(u => h('div', { key: u.uid, className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 space-y-2' },
+              h('div', { onClick: () => setViewedProfile(u), className: 'min-w-0 cursor-pointer hover:opacity-80' },
+                h('div', { className: 'text-xs font-bold text-white underline truncate' }, u.nickname),
+                h('div', { className: 'text-[10px] text-zinc-400' }, (SERVERS[u.server] || SERVERS.holyworld).name + ' • Открыть профиль')
+              ),
+              h('div', { className: 'flex gap-1.5' },
+                h('button', { onClick: () => addFriend(u), className: 'flex-1 bg-white text-black text-[10px] font-bold py-1 rounded-lg flex items-center justify-center gap-1 hover:bg-zinc-200' }, h(UserPlus, { size: 11 }), ' В друзья'),
+                h('button', { onClick: () => addUserToChat(u), className: 'flex-1 bg-emerald-600 text-white text-[10px] font-bold py-1 rounded-lg flex items-center justify-center gap-1 hover:bg-emerald-500' }, h(Plus, { size: 11 }), ' В чат')
+              )
+            ))
           ),
           showCreateClan && h('form', { onSubmit: createClan, className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 space-y-2' },
             h('div', { className: 'text-[10px] uppercase text-zinc-400 font-semibold' }, 'Новый клан'),
@@ -293,6 +315,8 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
+
 
 
 
