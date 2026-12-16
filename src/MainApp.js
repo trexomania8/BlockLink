@@ -248,7 +248,29 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
       h('div', { className: 'flex-1 flex flex-col bg-[#070709]' },
         h('div', { className: 'h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-2.5' }, h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат или найдите друга'), isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Режим владельца')),
-          h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition' }, h(LogOut, { size: 14 }), ' Выйти')
+          h('div', { className: 'flex items-center gap-2' },
+          activeChat && !roomCallData && !inCall && h('button', { onClick: startRoomCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+          activeChat && roomCallData && !inCall && h('button', { onClick: joinRoomCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCallData.hostName + ')'),
+          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callSecondsLeft > 0 ? ' Сбросить (' + callSecondsLeft + 'с)' : ' Сбросить'),
+          h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
+        )
+        ),
+        inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-4 flex items-center justify-between' },
+          h('div', { className: 'flex items-center gap-4' },
+            h('div', { className: 'flex flex-col items-center gap-1' },
+              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, { isOwner, avatarUrl: profile.avatarUrl, eyeColor: profile.eyeColor })),
+              h('span', { className: 'text-[11px] font-semibold text-emerald-400' }, profile.nickname)
+            ),
+            roomCallData && roomCallData.hostUid !== authUser.uid && h('div', { className: 'flex flex-col items-center gap-1' },
+              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, {})),
+              h('span', { className: 'text-[11px] font-semibold text-zinc-200' }, roomCallData.hostName)
+            )
+          ),
+          h('div', { className: 'flex items-center gap-2' },
+            h('span', { className: 'text-xs text-zinc-400 mr-2' }, callSecondsLeft > 0 ? 'Ожидание ответа: ' + callSecondsLeft + 'с...' : 'Звонок активен'),
+            h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800' }, h(isMuted ? MicOff : Mic, { size: 15 })),
+            h('button', { onClick: endCall, className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-500' }, 'Завершить')
+          )
         ),
         h('div', { className: 'flex-1 overflow-y-auto p-6 space-y-3 select-text' },
           !activeChat ? h('div', { className: 'text-center text-xs text-zinc-600 mt-16' }, 'Чатов пока нет. Введите юзернейм друга в поиске слева или создайте свой клан.') : messages.length === 0 ? h('div', { className: 'text-center text-xs text-zinc-600 mt-10' }, 'Сообщений пока нет. Напишите первым!') : messages.map(m => {
@@ -272,3 +294,4 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
