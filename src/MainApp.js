@@ -464,7 +464,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
 
     !isDesktop && h('div', { className: 'bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-t border-purple-500/30 px-4 py-1.5 flex items-center justify-center gap-3 text-xs' },
       h('span', { className: 'text-zinc-200' }, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
-      h('a', { href: 'https://https:https://github.com/trexomania8/BlockLink/releases/latest/download/BlockLink-Setup.exe', className: 'bg-white text-black font-bold px-3 py-0.5 rounded-lg text-[11px]' }, 'Скачать клиент')
+      h('a', { href: 'https://github.com/trexomania8/BlockLink/releases/latest/download/BlockLink-Setup.exe', className: 'bg-white text-black font-bold px-3 py-0.5 rounded-lg text-[11px]' }, 'Скачать клиент')
     ),
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600' }, 'BlockLink — независимое приложение сообщества.')
     );
