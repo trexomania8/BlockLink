@@ -71,8 +71,8 @@ export function PixelPlayerHead({ isOwner = false, avatarUrl = '', eyeColor = ''
   const finalEye = eyeColor || (isOwner ? '#facc15' : '#38bdf8');
   return h('div', { className: 'relative w-full h-full flex items-center justify-center' },
     avatarUrl
-      ? h('img', { src: avatarUrl, alt: 'avatar', className: 'w-full h-full object-cover rounded-xl' })
-      : h('svg', { viewBox: '0 0 8 8', className: 'w-7 h-7 rounded-md', shapeRendering: 'crispEdges' },
+      ? h('img', { src: avatarUrl, alt: 'avatar', className: 'w-full h-full object-cover rounded-full' })
+      : h('svg', { viewBox: '0 0 8 8', className: 'w-full h-full object-cover rounded-full', shapeRendering: 'crispEdges' },
           h('rect', { width: 8, height: 8, fill: '#1e1e24' }),
           h('rect', { x: 1, y: 1, width: 6, height: 6, fill: '#2b2b36' }),
           h('rect', { x: 1, y: 1, width: 6, height: 2, fill: '#18181d' }),
@@ -83,3 +83,4 @@ export function PixelPlayerHead({ isOwner = false, avatarUrl = '', eyeColor = ''
     isOwner && h('span', { className: 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-yellow-400 border border-black' })
   );
 }
+

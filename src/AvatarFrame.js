@@ -49,7 +49,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     }),
 
     h('div', {
-      className: 'relative w-full h-full rounded-full overflow-hidden bg-zinc-900 border-2 border-zinc-800 z-10 flex items-center justify-center'
+      style: { borderRadius: '50%', overflow: 'hidden' }, className: 'relative w-full h-full rounded-full overflow-hidden bg-zinc-900 border-2 border-zinc-800 z-10 flex items-center justify-center'
     },
       h('div', {
         style: { transform: `scale(${zoom}) rotate(${tilt}deg)` },
@@ -172,3 +172,4 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+

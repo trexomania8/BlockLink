@@ -17,6 +17,10 @@ export default function LandingPage({ onOpenAuth }) {
   }, []);
 
   return h('div', { className: 'min-h-screen bg-[#060608] text-zinc-100 flex flex-col justify-between font-sans select-none relative overflow-hidden' },
+    !isDesktop && h('div', { className: 'w-full bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-b border-purple-500/30 py-2.5 px-4 text-center text-xs text-zinc-200 flex items-center justify-center gap-3' },
+      h('span', null, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
+      h('a', { href: DL_URL, className: 'underline font-bold text-purple-300 hover:text-white' }, 'скачайте клиент')
+    ),
     h('div', { className: 'absolute top-[-150px] left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-cyan-500/10 blur-[130px] rounded-full pointer-events-none' }),
     h('header', { className: 'relative z-10 flex justify-between items-center max-w-6xl mx-auto w-full px-6 py-5 border-b border-zinc-800/70' },
       h('div', { className: 'flex items-center gap-2.5 font-bold text-xl tracking-wider' },
@@ -79,4 +83,5 @@ export default function LandingPage({ onOpenAuth }) {
     )
   );
 }
+
 

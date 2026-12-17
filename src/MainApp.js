@@ -343,9 +343,14 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
       ),
       h(ProfilePanel, { profile, viewedProfile, setViewedProfile, isOwner, updateProfileField })
     ),
+    !(typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:')) && h('div', { className: 'bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-t border-purple-500/30 px-4 py-2 flex items-center justify-center gap-3 text-xs' },
+      h('span', { className: 'text-zinc-200 font-medium' }, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
+      h('a', { href: 'https://github.com', className: 'bg-white text-black font-bold px-3 py-1 rounded-lg hover:bg-zinc-200 transition text-[11px]' }, 'Скачать клиент')
+    ),
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
 
 
 
