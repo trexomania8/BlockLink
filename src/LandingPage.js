@@ -4,7 +4,7 @@ import { Download, ArrowRight, Shield, Users, Radio, Cpu } from 'lucide-react';
 import { db, SERVERS } from './config.js';
 
 const h = React.createElement;
-const DL_URL = 'https://github.com/trexomania8/BlockLink/releases/latest/download/BlockLink-Setup.exe';
+const DL_URL = 'https://github.com/trexomania8/BlockLink/releases/download/v1.0.0/BlockLink-Setup-0.0.0.exe';
 
 export default function LandingPage({ onOpenAuth }) {
   const [onlineCount, setOnlineCount] = useState(1);
@@ -18,7 +18,7 @@ export default function LandingPage({ onOpenAuth }) {
   return h('div', { className: 'min-h-screen bg-[#060608] text-zinc-100 flex flex-col justify-between font-sans select-none relative overflow-hidden' },
     !isDesktop && h('div', { className: 'w-full bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-b border-purple-500/30 py-2.5 px-4 text-center text-xs text-zinc-200 flex items-center justify-center gap-3' },
       h('span', null, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
-      h('a', { href: 'https://github.com/trexomania8/BlockLink/releases/latest/download/BlockLink-Setup.exe', className: 'underline font-bold text-purple-300 hover:text-white' }, 'скачайте клиент')
+      h('a', { href: 'https://github.com/trexomania8/BlockLink/releases/download/v1.0.0/BlockLink-Setup-0.0.0.exe', className: 'underline font-bold text-purple-300 hover:text-white' }, 'скачайте клиент')
     ),
     h('div', { className: 'absolute top-[-150px] left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-cyan-500/10 blur-[130px] rounded-full pointer-events-none' }),
     h('header', { className: 'relative z-10 flex justify-between items-center max-w-6xl mx-auto w-full px-6 py-5 border-b border-zinc-800/70' },
@@ -82,6 +82,7 @@ export default function LandingPage({ onOpenAuth }) {
     )
   );
 }
+
 
 
 
