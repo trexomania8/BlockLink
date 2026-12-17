@@ -4,7 +4,7 @@ import { Download, ArrowRight, Shield, Users, Radio, Cpu } from 'lucide-react';
 import { db, SERVERS } from './config.js';
 
 const h = React.createElement;
-const DL_URL = 'https://github.com/trexomania8/BlockLink/releases/latest/download/BlockLink-Setup.exe';
+const DL_URL = 'https:https://github.com';
 
 export default function LandingPage({ onOpenAuth }) {
   const [onlineCount, setOnlineCount] = useState(1);
@@ -82,6 +82,7 @@ export default function LandingPage({ onOpenAuth }) {
     )
   );
 }
+
 
 
 
