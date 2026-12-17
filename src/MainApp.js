@@ -69,7 +69,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
 
   useEffect(() => {
     const stunUrl = ['stun:stun', 'l', 'google', 'com:19302'].join('.');
-    const peer = new Peer({ config: { iceServers: [{ urls: stunUrl }] } });
+    const peer = new Peer('bl_' + authUser.uid, { config: { iceServers: [{ urls: stunUrl }] } });
     peer.on('open', setPeerId);
     peer.on('connection', (conn) => {
       dataConnRef.current = conn;
@@ -116,6 +116,30 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
       setSearchMsg('Игрок ' + targetUser.nickname + ' добавлен в ' + activeChat.title);
     }
   };
+    const callFriendDirect = async (friendObj) => {
+    const room = friendObj.room || [authUser.uid, friendObj.uid].sort().join('_');
+    setActiveChat({ type: 'dm', title: friendObj.nickname, room });
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      localStream.current = stream;
+      setInCall(true);
+      await setDoc(doc(db, 'calls', room), {
+        hostUid: authUser.uid,
+        hostName: profile.nickname,
+        targetUid: friendObj.uid,
+        active: true,
+        createdAt: Date.now()
+      });
+      const call = peerInstance.current.call('bl_' + friendObj.uid, stream);
+      if (call) {
+        currentCallRef.current = call;
+        call.on('stream', (rs) => { if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play(); } });
+      }
+    } catch (err) {
+      alert('Разрешите доступ к микрофону: ' + err.message);
+    }
+  };
+
   const addFriend = async (targetUser) => {
     if (friends.some(f => f.uid === targetUser.uid)) { setSearchMsg('Уже в друзьях'); return; }
     const room = [authUser.uid, targetUser.uid].sort().join('_');
@@ -245,7 +269,13 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
             friends.length === 0 && myClans.length === 0
               ? h('div', { className: 'text-center py-8 px-3 bg-[#070709] rounded-xl border border-zinc-800/60 text-xs text-zinc-500' }, 'Чатов пока нет. Найдите друга по нику или создайте клан.')
               : [
-                  ...friends.map(f => h('button', { key: f.uid, onClick: () => setActiveChat({ type: 'dm', title: f.nickname, room: f.room }), className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${activeChat?.room === f.room ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'}` }, h('span', { className: 'truncate' }, f.nickname), h('span', { className: 'text-[9px] text-zinc-500' }, (SERVERS[f.server] || SERVERS.holyworld).name))),
+                  ...friends.map(f => h('div', { key: f.uid, className: 'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200' },
+                    h('button', { onClick: () => setActiveChat({ type: 'dm', title: f.nickname, room: f.room }), className: 'flex-1 text-left truncate' }, f.nickname),
+                    h('div', { className: 'flex items-center gap-1.5 ml-2' },
+                      h('span', { className: 'text-[9px] text-zinc-500' }, (SERVERS[f.server] || SERVERS.holyworld).name),
+                      h('button', { onClick: (e) => { e.stopPropagation(); callFriendDirect(f); }, title: 'Позвонить другу', className: 'p-1 rounded bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white transition' }, h(Phone, { size: 11 }))
+                    )
+                  )),
                   ...myClans.map(c => h('button', { key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }), className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${activeChat?.room === c.room ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'}` }, h('span', { className: 'truncate' }, c.name), h('span', { className: 'text-[9px] text-emerald-400' }, 'Клан')))
                 ]
           ),
@@ -271,8 +301,9 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
         h('div', { className: 'h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-2.5' }, h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат или найдите друга'), isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Режим владельца')),
           h('div', { className: 'flex items-center gap-2' },
-          activeChat && !inCall && h('button', { onClick: () => { setShowCallBox(true); if (targetPeerId) startCall(); }, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
-          inCall && h('button', { onClick: endCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), ' Сбросить звонок'),
+          activeChat && !inCall && !roomCall && h('button', { onClick: startGroupCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+          activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: answerGroupCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
+          inCall && h('button', { onClick: endGroupCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить звонок'),
           h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
         ),
         ),
@@ -315,6 +346,12 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
   );
 }
+
+
+
+
+
+
 
 
 
