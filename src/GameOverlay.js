@@ -31,7 +31,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
     if (!visible || crosshair === 'none') return;
     const onMouseDown = () => {
       const id = Date.now() + Math.random();
-      const angles =;
+      const angles = [0, 45, 90, 135, 180, 225, 270, 315];
       setHitSparks(prev => [...prev.slice(-16), { id, angles }]);
       setTimeout(() => {
         setHitSparks(prev => prev.filter(s => s.id !== id));
@@ -184,3 +184,4 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
     )
   );
 }
+

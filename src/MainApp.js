@@ -1,16 +1,18 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import { signOut } from 'firebase/auth';
-import { doc, setDoc, getDoc, getDocs, collection, deleteDoc, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, collection, deleteDoc, addDoc, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import Peer from 'peerjs';
-import { MessageSquare, Phone, PhoneOff, Crown, Trash2, Mic, MicOff, LogOut, Copy, Send, Hand, UserPlus, Search, Plus } from 'lucide-react';
-import { auth, db, SERVERS, HAND_ITEMS, PixelPlayerHead } from './config.js';
+import { Phone, PhoneOff, Crown, Trash2, Mic, MicOff, LogOut, Send, UserPlus, Search, Plus } from 'lucide-react';
+import { auth, db, SERVERS, HAND_ITEMS } from './config.js';
 import ProfilePanel from './ProfilePanel.js';
+import { AnimatedAvatar, useVoiceLevel } from './AvatarFrame.js';
+import GameOverlay from './GameOverlay.js';
 
 const h = React.createElement;
 
 export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [viewedProfile, setViewedProfile] = useState(null);
-  const [activeChat, setActiveChat] = useState(null);
+  const [activeChat, setActiveChat] = useState({ type: 'server', title: '# общий-чат', room: (profile.server || 'holyworld') + '_общий-чат' });
   const [friends, setFriends] = useState(Array.isArray(profile.friends) ? profile.friends : []);
   const [myClans, setMyClans] = useState(Array.isArray(profile.clans) ? profile.clans : []);
   const [searchQuery, setSearchQuery] = useState('');
@@ -21,74 +23,98 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
 
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState('');
-  const [peerId, setPeerId] = useState('');
-  const [targetPeerId, setTargetPeerId] = useState('');
   const [inCall, setInCall] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [showCallBox, setShowCallBox] = useState(false);
-  const [myHandItem, setMyHandItem] = useState(HAND_ITEMS[0]);
-  const [friendHandItem, setFriendHandItem] = useState(HAND_ITEMS[5]);
+  const [overlayEnabled, setOverlayEnabled] = useState(false);
+  const [roomCall, setRoomCall] = useState(null);
+  const [callCountdown, setCallCountdown] = useState(0);
+  const [showInviteCallModal, setShowInviteCallModal] = useState(false);
+  const [incomingInvite, setIncomingInvite] = useState(null);
+
+  const isAdmin = isOwner || profile.role === 'admin';
+  const [bannedUsers, setBannedUsers] = useState([]);
+  const [showBannedList, setShowBannedList] = useState(false);
+  const [bannedSearch, setBannedSearch] = useState('');
+  const [banTargetUid, setBanTargetUid] = useState(null);
 
   const peerInstance = useRef(null);
   const currentCallRef = useRef(null);
-  const dataConnRef = useRef(null);
   const localStream = useRef(null);
   const remoteAudio = useRef(null);
+  const callTimerRef = useRef(null);
+  const voiceLevel = useVoiceLevel(localStream.current, inCall);
 
-  const updateProfileField = async (fields) => {
-    const updated = { ...profile, ...fields };
+  const activeSrvObj = SERVERS[profile.server] || SERVERS.holyworld;
+
+  const updateProfileField = async (patch) => {
+    const updated = { ...profile, ...patch };
     setProfile(updated);
-    localStorage.setItem('bl_prof_' + authUser.uid, JSON.stringify(updated));
-    try { await setDoc(doc(db, 'users', authUser.uid), updated, { merge: true }); } catch {}
+    await setDoc(doc(db, 'users', authUser.uid), patch, { merge: true });
   };
 
   useEffect(() => {
-    try {
-      const { ipcRenderer } = window.require('electron');
-      const handler = (_, data) => {
-        if (data?.hand) {
-          const item = { id: 'mc', name: data.hand, rarity: 'text-emerald-400 border-emerald-500/40' };
-          setMyHandItem(item);
-          if (dataConnRef.current?.open) dataConnRef.current.send({ type: 'hand', item });
-        }
-        if (Array.isArray(data?.inventory)) updateProfileField({ liveInventory: data.inventory });
-      };
-      ipcRenderer.on('mc-sync', handler);
-      return () => ipcRenderer.removeListener('mc-sync', handler);
-    } catch {}
-  }, []);
+    return onSnapshot(doc(db, 'users', authUser.uid), (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      if (d.bannedUntil && (d.bannedUntil === 'forever' || d.bannedUntil > Date.now())) {
+        signOut(auth);
+      }
+      if (Array.isArray(d.clans)) setMyClans(d.clans);
+      if (Array.isArray(d.friends)) setFriends(d.friends);
+    });
+  }, [authUser.uid]);
+
   useEffect(() => {
-    if (!activeChat) { setMessages([]); return; }
+    if (!isAdmin) return;
+    return onSnapshot(collection(db, 'users'), (snap) => {
+      const now = Date.now();
+      const banned = snap.docs
+        .map(d => ({ uid: d.id, ...d.data() }))
+        .filter(u => u.bannedUntil && (u.bannedUntil === 'forever' || u.bannedUntil > now));
+      setBannedUsers(banned);
+    });
+  }, [isAdmin]);
+
+  useEffect(() => {
+    return onSnapshot(doc(db, 'user_invites', authUser.uid), (snap) => {
+      if (snap.exists() && snap.data().active) setIncomingInvite(snap.data());
+      else setIncomingInvite(null);
+    });
+  }, [authUser.uid]);
+
+  useEffect(() => {
+    if (!activeChat) { setMessages([]); setRoomCall(null); return; }
     const q = query(collection(db, 'messages'), where('room', '==', activeChat.room));
-    return onSnapshot(q, (snap) => {
+    const unsubMsg = onSnapshot(q, (snap) => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       list.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
       setMessages(list);
     });
+    const unsubCall = onSnapshot(doc(db, 'calls', activeChat.room), (snap) => {
+      if (snap.exists() && snap.data().active) setRoomCall(snap.data());
+      else setRoomCall(null);
+    });
+    return () => { unsubMsg(); unsubCall(); };
   }, [activeChat]);
 
   useEffect(() => {
     const stunUrl = ['stun:stun', 'l', 'google', 'com:19302'].join('.');
     const peer = new Peer('bl_' + authUser.uid, { config: { iceServers: [{ urls: stunUrl }] } });
-    peer.on('open', setPeerId);
-    peer.on('connection', (conn) => {
-      dataConnRef.current = conn;
-      conn.on('open', () => conn.send({ type: 'hand', item: myHandItem }));
-      conn.on('data', (data) => { if (data?.type === 'hand') setFriendHandItem(data.item); });
-    });
-    peer.on('call', async (call) => {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      localStream.current = stream;
-      call.answer(stream);
-      currentCallRef.current = call;
-      setInCall(true); setShowCallBox(true);
-      call.on('stream', (rs) => { if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play(); } });
-      call.on('close', endCall);
-    });
     peerInstance.current = peer;
-    return () => peer.destroy();
-  }, []);
-
+    peer.on('call', async (call) => {
+      try {
+        const stream = localStream.current || await navigator.mediaDevices.getUserMedia({ audio: true });
+        localStream.current = stream;
+        call.answer(stream);
+        currentCallRef.current = call;
+        setInCall(true);
+        call.on('stream', (rs) => {
+          if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play().catch(() => {}); }
+        });
+      } catch {}
+    });
+    return () => { peer.destroy(); };
+  }, [authUser.uid]);
   const searchPlayer = async (e) => {
     e.preventDefault();
     setSearchMsg(''); setSearchResult(null);
@@ -104,51 +130,27 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     } catch { setSearchMsg('Ошибка поиска'); }
   };
 
-  const addUserToChat = async (targetUser) => {
-    if (!activeChat || activeChat.type !== 'clan') { setSearchMsg('Сначала откройте чат клана слева'); return; }
-    const targetRef = doc(db, 'users', targetUser.uid);
-    const targetSnap = await getDoc(targetRef);
-    if (targetSnap.exists()) {
-      const existingClans = Array.isArray(targetSnap.data().clans) ? targetSnap.data().clans : [];
-      if (!existingClans.some(c => c.room === activeChat.room)) {
-        await setDoc(targetRef, { clans: [...existingClans, { id: activeChat.room, name: activeChat.title, room: activeChat.room }] }, { merge: true });
-      }
-      setSearchMsg('Игрок ' + targetUser.nickname + ' добавлен в ' + activeChat.title);
-    }
-  };
-    const callFriendDirect = async (friendObj) => {
-    const room = friendObj.room || [authUser.uid, friendObj.uid].sort().join('_');
-    setActiveChat({ type: 'dm', title: friendObj.nickname, room });
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      localStream.current = stream;
-      setInCall(true);
-      await setDoc(doc(db, 'calls', room), {
-        hostUid: authUser.uid,
-        hostName: profile.nickname,
-        targetUid: friendObj.uid,
-        active: true,
-        createdAt: Date.now()
-      });
-      const call = peerInstance.current.call('bl_' + friendObj.uid, stream);
-      if (call) {
-        currentCallRef.current = call;
-        call.on('stream', (rs) => { if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play(); } });
-      }
-    } catch (err) {
-      alert('Разрешите доступ к микрофону: ' + err.message);
-    }
-  };
-
   const addFriend = async (targetUser) => {
     if (friends.some(f => f.uid === targetUser.uid)) { setSearchMsg('Уже в друзьях'); return; }
     const room = [authUser.uid, targetUser.uid].sort().join('_');
-    const newFriend = { uid: targetUser.uid, nickname: targetUser.nickname, server: targetUser.server, room };
-    const updatedFriends = [...friends, newFriend];
-    setFriends(updatedFriends);
-    await updateProfileField({ friends: updatedFriends });
-    setActiveChat({ type: 'dm', title: newFriend.nickname, room });
-    setSearchResult(null); setSearchQuery('');
+    const newFriend = { uid: targetUser.uid, nickname: targetUser.nickname, server: targetUser.server || 'holyworld', room };
+    const updated = [...friends, newFriend];
+    setFriends(updated);
+    await updateProfileField({ friends: updated });
+    setActiveChat({ type: 'dm', title: targetUser.nickname, room });
+  };
+
+  const addUserToChat = async (targetUser) => {
+    if (!activeChat || activeChat.type !== 'clan') { setSearchMsg('Сначала откройте чат клана'); return; }
+    const targetRef = doc(db, 'users', targetUser.uid);
+    const targetSnap = await getDoc(targetRef);
+    if (targetSnap.exists()) {
+      const existing = Array.isArray(targetSnap.data().clans) ? targetSnap.data().clans : [];
+      if (!existing.some(c => c.room === activeChat.room)) {
+        await setDoc(targetRef, { clans: [...existing, { id: activeChat.room, name: activeChat.title, room: activeChat.room }] }, { merge: true });
+      }
+      setSearchMsg('Добавлен в ' + activeChat.title);
+    }
   };
 
   const createClan = async (e) => {
@@ -156,36 +158,95 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     if (!newClanName.trim()) return;
     const clanId = 'clan_' + Date.now();
     const newClan = { id: clanId, name: newClanName.trim(), room: clanId + '_general' };
-    const updatedClans = [...myClans, newClan];
-    setMyClans(updatedClans);
-    await updateProfileField({ clans: updatedClans });
+    const updated = [...myClans, newClan];
+    setMyClans(updated);
+    await updateProfileField({ clans: updated });
     setActiveChat({ type: 'clan', title: newClan.name, room: newClan.room });
     setNewClanName(''); setShowCreateClan(false);
   };
 
-  const startCall = async () => {
-    if (!targetPeerId.trim()) return;
-    const target = targetPeerId.trim();
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    localStream.current = stream;
-    const conn = peerInstance.current.connect(target);
-    dataConnRef.current = conn;
-    conn.on('open', () => conn.send({ type: 'hand', item: myHandItem }));
-    conn.on('data', (data) => { if (data?.type === 'hand') setFriendHandItem(data.item); });
-    const call = peerInstance.current.call(target, stream);
-    currentCallRef.current = call;
-    setInCall(true);
-    call.on('stream', (rs) => { if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play(); } });
-    call.on('close', endCall);
+  const banPlayer = async (targetUser, duration) => {
+    if (!isAdmin || targetUser.email === 'trexomania8@gmail.com') return;
+    let bannedUntil = 'forever';
+    if (duration === 'week') bannedUntil = Date.now() + 7 * 24 * 60 * 60 * 1000;
+    if (duration === 'month') bannedUntil = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    await setDoc(doc(db, 'users', targetUser.uid), { bannedUntil }, { merge: true });
+    setBanTargetUid(null);
+    setSearchMsg('Игрок ' + targetUser.nickname + ' забанен');
   };
 
-  const endCall = () => {
-    currentCallRef.current?.close(); dataConnRef.current?.close();
-    localStream.current?.getTracks().forEach(t => t.stop());
-    setInCall(false); setMuted(false); setFriendHandItem(HAND_ITEMS[0]);
+  const unbanPlayer = async (uid) => {
+    if (!isAdmin) return;
+    await setDoc(doc(db, 'users', uid), { bannedUntil: null }, { merge: true });
   };
+
+  const toggleAdminRole = async (targetUser) => {
+    if (!isOwner) return;
+    const nextRole = targetUser.role === 'admin' ? 'user' : 'admin';
+    await setDoc(doc(db, 'users', targetUser.uid), { role: nextRole }, { merge: true });
+    setSearchResult(prev => Array.isArray(prev) ? prev.map(u => u.uid === targetUser.uid ? { ...u, role: nextRole } : u) : prev);
+  };
+
+  const startCallToRoom = async (customRoom, customTitle) => {
+    const room = customRoom || activeChat?.room;
+    if (!room) return;
+    if (customTitle) setActiveChat({ type: 'dm', title: customTitle, room });
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStream.current = stream;
+      setInCall(true);
+      setCallCountdown(30);
+      await setDoc(doc(db, 'calls', room), {
+        hostUid: authUser.uid, hostPeerId: 'bl_' + authUser.uid, hostName: profile.nickname, active: true
+      });
+      if (callTimerRef.current) clearInterval(callTimerRef.current);
+      callTimerRef.current = setInterval(() => {
+        setCallCountdown(prev => {
+          if (prev <= 1) { clearInterval(callTimerRef.current); endCall(room); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (e) { alert('Нет доступа к микрофону: ' + e.message); }
+  };
+
+  const answerCall = async (targetPeer, roomToClean) => {
+    try {
+      const stream = localStream.current || await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStream.current = stream;
+      setInCall(true);
+      const call = peerInstance.current.call(targetPeer, stream);
+      if (call) {
+        currentCallRef.current = call;
+        call.on('stream', (rs) => {
+          if (remoteAudio.current) { remoteAudio.current.srcObject = rs; remoteAudio.current.play().catch(() => {}); }
+        });
+      }
+      if (roomToClean) await deleteDoc(doc(db, 'user_invites', authUser.uid)).catch(() => {});
+    } catch (e) { alert('Ошибка звонка: ' + e.message); }
+  };
+
+  const inviteFriendToCall = async (friendObj) => {
+    await setDoc(doc(db, 'user_invites', friendObj.uid), {
+      fromUid: authUser.uid, fromPeerId: 'bl_' + authUser.uid, fromName: profile.nickname, active: true
+    });
+    setShowInviteCallModal(false);
+  };
+
+  const endCall = async (roomOverride) => {
+    if (callTimerRef.current) clearInterval(callTimerRef.current);
+    setCallCountdown(0);
+    setInCall(false);
+    if (currentCallRef.current) { currentCallRef.current.close(); currentCallRef.current = null; }
+    if (localStream.current) { localStream.current.getTracks().forEach(t => t.stop()); localStream.current = null; }
+    const r = typeof roomOverride === 'string' ? roomOverride : activeChat?.room;
+    if (r) await deleteDoc(doc(db, 'calls', r)).catch(() => {});
+  };
+
   const toggleMute = () => {
-    if (localStream.current) { localStream.current.getAudioTracks()[0].enabled = muted; setMuted(!muted); }
+    if (!localStream.current) return;
+    const next = !muted;
+    localStream.current.getAudioTracks().forEach(t => { t.enabled = !next; });
+    setMuted(next);
   };
 
   const sendMessage = async (e) => {
@@ -193,174 +254,221 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
     if (!inputMsg.trim() || !activeChat) return;
     await addDoc(collection(db, 'messages'), {
       room: activeChat.room, senderUid: authUser.uid, sender: profile.nickname,
-      server: profile.server, privilege: profile.privilege, isOwner,
-      text: inputMsg.trim(), createdAt: serverTimestamp()
+      server: profile.server || 'holyworld', privilege: profile.privilege || 'Игрок',
+      isOwner, text: inputMsg.trim(), createdAt: serverTimestamp()
     });
     setInputMsg('');
   };
 
   const inspectUserProfile = async (uid) => {
-    if (!isOwner || !uid || uid === authUser.uid) return setViewedProfile(null);
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (snap.exists()) setViewedProfile(snap.data());
+    if (!uid || uid === authUser.uid) { setViewedProfile(null); return; }
+    try {
+      const snap = await getDoc(doc(db, 'users', uid));
+      if (snap.exists()) setViewedProfile({ uid: snap.id, ...snap.data() });
+    } catch {}
   };
 
-  const deleteMessageByOwner = async (msgId) => { if (isOwner) await deleteDoc(doc(db, 'messages', msgId)); };
+  if (profile.bannedUntil && (profile.bannedUntil === 'forever' || profile.bannedUntil > Date.now())) {
+    return h('div', { className: 'h-screen bg-[#070709] text-white flex items-center justify-center p-6' },
+      h('div', { className: 'bg-[#111116] border border-red-500/40 rounded-2xl p-8 max-w-md text-center space-y-4' },
+        h('div', { className: 'text-red-500 font-bold text-xl' }, 'Аккаунт заблокирован'),
+        h('button', { onClick: () => signOut(auth), className: 'w-full bg-white text-black font-semibold py-2 rounded-xl text-sm' }, 'Выйти')
+      )
+    );
+  }
 
-  const activeSrvObj = SERVERS[profile.server] || SERVERS.holyworld;
+  const isDesktop = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
 
-  return h('div', { className: 'h-screen bg-[#070709] text-zinc-100 flex flex-col overflow-hidden font-sans select-none' },
+  return h('div', { className: 'h-screen bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none' },
     h('audio', { ref: remoteAudio, autoPlay: true }),
     h('div', { className: 'flex-1 flex overflow-hidden' },
-      h('div', { className: 'w-20 bg-[#050507] border-r border-zinc-800/80 flex flex-col items-center py-4 gap-3 overflow-y-auto' },
-        h('button', { onClick: () => setViewedProfile(null), title: 'Мой профиль', className: 'w-12 h-12 rounded-2xl flex items-center justify-center border border-zinc-700 bg-[#111115] overflow-hidden' },
-          h(PixelPlayerHead, { isOwner, avatarUrl: profile.avatarUrl, eyeColor: profile.eyeColor })
+      h('div', { className: 'w-16 bg-[#050507] border-r border-zinc-800/80 flex flex-col items-center py-3 gap-2.5' },
+        Object.entries(SERVERS).map(([key, srv]) =>
+          h('button', {
+            key,
+            onClick: () => { updateProfileField({ server: key }); setActiveChat({ type: 'server', title: '# общий-чат', room: key + '_общий-чат' }); },
+            className: `w-11 h-11 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${profile.server === key ? srv.activeSidebar : 'bg-[#0E0E12] border-zinc-800 text-zinc-400'}`
+          }, srv.name.slice(0, 2).toUpperCase())
         ),
-        h('div', { className: 'text-[9px] uppercase text-zinc-600 font-bold tracking-wider' }, 'Статус'),
-        Object.entries(SERVERS).map(([key, srv]) => {
-          const isSelected = profile.server === key;
-          return h('button', {
-            key, onClick: () => updateProfileField({ server: key, privilege: srv.privileges[0] }),
-            className: `w-14 py-2 px-1 rounded-xl border text-[10px] font-bold tracking-tight text-center transition ${isSelected ? srv.activeSidebar : 'bg-[#0E0E12] border-zinc-800/80 text-zinc-500 hover:text-zinc-200'}`
-          }, srv.name);
-        }),
         h('div', { className: 'w-8 h-[1px] bg-zinc-800 my-1' }),
-        h('div', { className: 'text-[9px] uppercase text-zinc-600 font-bold tracking-wider' }, 'Кланы'),
         myClans.map(c =>
           h('button', {
-            key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }),
-            className: `w-12 h-12 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${activeChat?.room === c.room ? 'bg-zinc-800 border-white text-white' : 'bg-[#0E0E12] border-zinc-800 text-zinc-400 hover:border-zinc-600'}`
+            key: c.id,
+            onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }),
+            className: `w-11 h-11 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${activeChat?.room === c.room ? 'bg-zinc-800 border-white text-white' : 'bg-[#0E0E12] border-zinc-800 text-zinc-400'}`
           }, (c.name || 'КЛН').slice(0, 3).toUpperCase())
         ),
-        h('button', {
-          onClick: () => setShowCreateClan(!showCreateClan), title: 'Создать свой клан',
-          className: 'w-12 h-12 rounded-2xl border border-dashed border-zinc-700 hover:border-white text-zinc-400 hover:text-white flex items-center justify-center transition'
-        }, h(Plus, { size: 18 }))
+        h('button', { onClick: () => setShowCreateClan(!showCreateClan), className: 'w-11 h-11 rounded-2xl border border-dashed border-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center' }, h(Plus, { size: 18 }))
       ),
+
       h('div', { className: 'w-64 bg-[#0C0C10] border-r border-zinc-800/80 flex flex-col justify-between' },
         h('div', { className: 'overflow-y-auto p-3 space-y-3' },
           h('div', { className: 'flex items-center justify-between px-1' },
-            h('span', { className: 'font-bold text-sm text-white' }, 'Личные чаты'),
+            h('span', { className: 'font-bold text-sm text-white' }, 'BlockLink'),
             h('span', { className: `text-[10px] px-2 py-0.5 rounded border ${activeSrvObj.badgeStyle}` }, activeSrvObj.name)
           ),
+
           h('form', { onSubmit: searchPlayer, className: 'relative' },
-            h('input', { type: 'text', placeholder: 'Найти игрока по нику...', value: searchQuery, onChange: e => setSearchQuery(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded-lg pl-3 pr-8 py-1.5 text-xs focus:outline-none focus:border-zinc-600' }),
+            h('input', { type: 'text', placeholder: 'Найти игрока по нику...', value: searchQuery, onChange: e => setSearchQuery(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded-lg pl-3 pr-8 py-1.5 text-xs focus:outline-none' }),
             h('button', { type: 'submit', className: 'absolute right-2 top-1.5 text-zinc-400 hover:text-white' }, h(Search, { size: 14 }))
           ),
           searchMsg && h('div', { className: 'text-[11px] text-zinc-400 px-1' }, searchMsg),
+
           Array.isArray(searchResult) && h('div', { className: 'space-y-1.5' },
             searchResult.map(u => h('div', { key: u.uid, className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 space-y-2' },
-              h('div', { onClick: () => setViewedProfile(u), className: 'min-w-0 cursor-pointer hover:opacity-80' },
-                h('div', { className: 'text-xs font-bold text-white underline truncate' }, u.nickname),
-                h('div', { className: 'text-[10px] text-zinc-400' }, (SERVERS[u.server] || SERVERS.holyworld).name + ' • Открыть профиль')
+              h('div', { onClick: () => setViewedProfile(u), className: 'cursor-pointer hover:opacity-80' },
+                h('div', { className: 'text-xs font-bold text-white underline truncate' }, u.nickname + (u.role === 'admin' ? ' [Админ]' : '')),
+                h('div', { className: 'text-[10px] text-zinc-400' }, (SERVERS[u.server] || SERVERS.holyworld).name + ' • Профиль')
               ),
               h('div', { className: 'flex gap-1.5' },
-                h('button', { onClick: () => addFriend(u), className: 'flex-1 bg-white text-black text-[10px] font-bold py-1 rounded-lg flex items-center justify-center gap-1 hover:bg-zinc-200' }, h(UserPlus, { size: 11 }), ' В друзья'),
-                h('button', { onClick: () => addUserToChat(u), className: 'flex-1 bg-emerald-600 text-white text-[10px] font-bold py-1 rounded-lg flex items-center justify-center gap-1 hover:bg-emerald-500' }, h(Plus, { size: 11 }), ' В чат')
+                h('button', { onClick: () => addFriend(u), className: 'flex-1 bg-white text-black text-[10px] font-bold py-1 rounded-lg' }, '+ В друзья'),
+                h('button', { onClick: () => addUserToChat(u), className: 'flex-1 bg-emerald-600 text-white text-[10px] font-bold py-1 rounded-lg' }, '+ В чат')
+              ),
+              isAdmin && u.email !== 'trexomania8@gmail.com' && h('div', { className: 'flex gap-1.5' },
+                h('button', { onClick: () => setBanTargetUid(banTargetUid === u.uid ? null : u.uid), className: 'flex-1 bg-red-600 text-white text-[10px] font-bold py-1 rounded-lg' }, 'Бан'),
+                isOwner && h('button', { onClick: () => toggleAdminRole(u), className: 'flex-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold py-1 rounded-lg' }, u.role === 'admin' ? 'Снять админа' : 'Админ')
+              ),
+              banTargetUid === u.uid && h('div', { className: 'grid grid-cols-3 gap-1 pt-1' },
+                h('button', { onClick: () => banPlayer(u, 'week'), className: 'bg-zinc-900 hover:bg-red-600 text-[10px] py-1 rounded' }, 'Неделя'),
+                h('button', { onClick: () => banPlayer(u, 'month'), className: 'bg-zinc-900 hover:bg-red-600 text-[10px] py-1 rounded' }, 'Месяц'),
+                h('button', { onClick: () => banPlayer(u, 'forever'), className: 'bg-zinc-900 hover:bg-red-600 text-[10px] py-1 rounded' }, 'Навсегда')
               )
             ))
           ),
+
           showCreateClan && h('form', { onSubmit: createClan, className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 space-y-2' },
-            h('div', { className: 'text-[10px] uppercase text-zinc-400 font-semibold' }, 'Новый клан'),
             h('input', { type: 'text', placeholder: 'Название клана...', value: newClanName, onChange: e => setNewClanName(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded px-2.5 py-1 text-xs' }),
-            h('button', { type: 'submit', className: 'w-full bg-white text-black text-xs font-semibold py-1 rounded' }, 'Создать')
+            h('button', { type: 'submit', className: 'w-full bg-white text-black text-xs font-semibold py-1 rounded' }, 'Создать клан')
           ),
-          h('div', { className: 'pt-1 space-y-1' },
-            friends.length === 0 && myClans.length === 0
-              ? h('div', { className: 'text-center py-8 px-3 bg-[#070709] rounded-xl border border-zinc-800/60 text-xs text-zinc-500' }, 'Чатов пока нет. Найдите друга по нику или создайте клан.')
-              : [
-                  ...friends.map(f => h('div', { key: f.uid, className: 'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200' },
-                    h('button', { onClick: () => setActiveChat({ type: 'dm', title: f.nickname, room: f.room }), className: 'flex-1 text-left truncate' }, f.nickname),
-                    h('div', { className: 'flex items-center gap-1.5 ml-2' },
-                      h('span', { className: 'text-[9px] text-zinc-500' }, (SERVERS[f.server] || SERVERS.holyworld).name),
-                      h('button', { onClick: (e) => { e.stopPropagation(); callFriendDirect(f); }, title: 'Позвонить другу', className: 'p-1 rounded bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white transition' }, h(Phone, { size: 11 }))
-                    )
-                  )),
-                  ...myClans.map(c => h('button', { key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }), className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${activeChat?.room === c.room ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'}` }, h('span', { className: 'truncate' }, c.name), h('span', { className: 'text-[9px] text-emerald-400' }, 'Клан')))
-                ]
+
+          isAdmin && h('div', { className: 'bg-[#120d10] border border-red-500/30 rounded-xl overflow-hidden' },
+            h('button', { onClick: () => setShowBannedList(!showBannedList), className: 'w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-red-400' },
+              h('span', null, '📌 Забаненные (' + bannedUsers.length + ')'),
+              h('span', null, showBannedList ? '▲' : '▼')
+            ),
+            showBannedList && h('div', { className: 'p-2 space-y-1.5 border-t border-red-500/20 max-h-40 overflow-y-auto' },
+              h('input', { type: 'text', placeholder: 'Поиск по нику...', value: bannedSearch, onChange: e => setBannedSearch(e.target.value), className: 'w-full bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-[11px]' }),
+              bannedUsers.filter(b => (b.nickname || '').toLowerCase().includes(bannedSearch.trim().toLowerCase())).map(b =>
+                h('div', { key: b.uid, className: 'flex items-center justify-between bg-zinc-950 px-2 py-1 rounded text-xs' },
+                  h('span', { className: 'truncate' }, b.nickname),
+                  h('button', { onClick: () => unbanPlayer(b.uid), className: 'bg-emerald-600 text-white text-[10px] px-2 py-0.5 rounded' }, 'Разбан')
+                )
+              )
+            )
           ),
-          showCallBox && h('div', { className: 'p-3 bg-[#131318] border border-zinc-800 rounded-xl space-y-2.5' },
-            h('div', { className: 'flex items-center justify-between' }, h('span', { className: 'text-[11px] font-semibold text-zinc-300' }, 'Голосовой P2P-канал'), h('button', { onClick: () => setShowCallBox(false), className: 'text-xs text-zinc-500 hover:text-white' }, '✕')),
-            h('div', { className: 'flex items-center justify-between bg-[#070709] px-2.5 py-1.5 rounded border border-zinc-800 text-[11px]' }, h('span', { className: 'truncate text-zinc-400' }, `ID: ${peerId || '...'}`), h('button', { onClick: () => navigator.clipboard.writeText(peerId), title: 'Копировать ID' }, h(Copy, { size: 12, className: 'text-zinc-400 hover:text-white' }))),
-            !inCall
-              ? h('div', { className: 'space-y-1.5 pt-1' }, h('input', { type: 'text', placeholder: 'Вставьте ID друга...', value: targetPeerId, onChange: e => setTargetPeerId(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded px-2.5 py-1.5 text-xs focus:outline-none' }), h('button', { onClick: startCall, className: 'w-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs font-medium py-1.5 rounded transition' }, 'Позвонить'))
-              : h('div', { className: 'space-y-2 pt-1' }, h('div', { className: 'bg-[#070709] border border-emerald-500/30 rounded-lg p-2' }, h('div', { className: 'text-[10px] text-zinc-500' }, 'В руке у игрока:'), h('div', { className: 'text-xs font-semibold mt-0.5 text-emerald-300' }, friendHandItem.name)), h('button', { onClick: endCall, className: 'w-full bg-red-500/20 text-red-400 text-xs font-semibold py-1.5 rounded' }, 'Завершить звонок'))
+
+          h('div', { className: 'space-y-1' },
+            h('div', { className: 'text-[10px] uppercase text-zinc-500 font-bold px-1' }, 'Каналы ' + activeSrvObj.name),
+            ['общий-чат', 'поиск-тиммейтов', 'торговля'].map(ch => {
+              const r = (profile.server || 'holyworld') + '_' + ch;
+              return h('button', { key: r, onClick: () => setActiveChat({ type: 'server', title: '# ' + ch, room: r }), className: `w-full text-left px-3 py-1.5 rounded-lg text-xs ${activeChat?.room === r ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:bg-zinc-900'}` }, '# ' + ch);
+            })
+          ),
+
+          h('div', { className: 'space-y-1 pt-2 border-t border-zinc-800/70' },
+            h('div', { className: 'text-[10px] uppercase text-zinc-500 font-bold px-1' }, 'Друзья и кланы'),
+            friends.map(f => h('div', { key: f.uid, className: `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${activeChat?.room === f.room ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900'}` },
+              h('button', { onClick: () => setActiveChat({ type: 'dm', title: f.nickname, room: f.room }), className: 'flex-1 text-left truncate' }, f.nickname),
+              h('button', { onClick: () => startCallToRoom(f.room, f.nickname), className: 'p-1 rounded bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white' }, h(Phone, { size: 11 }))
+            )),
+            myClans.map(c => h('button', { key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }), className: `w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${activeChat?.room === c.room ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900'}` },
+              h('span', { className: 'truncate' }, c.name),
+              h('span', { className: 'text-[9px] text-emerald-400' }, 'Клан')
+            ))
           )
         ),
+
         h('div', { className: 'p-3 bg-[#08080B] border-t border-zinc-800/80 flex items-center justify-between' },
-          h('div', { onClick: () => setViewedProfile(null), className: 'flex items-center gap-2 min-w-0 cursor-pointer' },
-            h('div', { className: 'truncate' }, h('div', { className: 'text-xs font-bold truncate' }, profile.nickname), h('div', { className: 'text-[10px] text-emerald-400 truncate' }, inCall ? `В руке: ${myHandItem.name}` : 'В сети'))
+          h('div', { onClick: () => setViewedProfile(null), className: 'flex items-center gap-2 cursor-pointer truncate' },
+            h(AnimatedAvatar, { profile, isOwner, size: 32, voiceLevel }),
+            h('span', { className: 'text-xs font-bold truncate' }, profile.nickname)
           ),
-          h('div', { className: 'flex items-center gap-1' },
-            h('button', { onClick: () => setShowCallBox(!showCallBox), title: 'Голосовой звонок', className: `p-2 rounded-lg transition ${inCall ? 'bg-emerald-500/20 text-emerald-400 animate-pulse' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}` }, h(inCall ? PhoneOff : Phone, { size: 16 })),
-            h('button', { onClick: toggleMute, title: 'Микрофон', className: 'p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition' }, h(muted ? MicOff : Mic, { size: 16, className: muted ? 'text-red-400' : '' }))
-          )
+          h('button', { onClick: () => signOut(auth), className: 'text-zinc-500 hover:text-white' }, h(LogOut, { size: 15 }))
         )
       ),
       h('div', { className: 'flex-1 flex flex-col bg-[#070709]' },
         h('div', { className: 'h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between' },
-          h('div', { className: 'flex items-center gap-2.5' }, h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат или найдите друга'), isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Режим владельца')),
           h('div', { className: 'flex items-center gap-2' },
-          activeChat && !inCall && !roomCall && h('button', { onClick: startGroupCall, className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
-          activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: answerGroupCall, className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg transition' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
-          inCall && h('button', { onClick: endGroupCall, className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить звонок'),
-          h('button', { onClick: () => signOut(auth), className: 'flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition ml-2' }, h(LogOut, { size: 14 }), ' Выйти')
-        ),
-        ),
-        inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-4 flex items-center justify-between' },
-          h('div', { className: 'flex items-center gap-4' },
-            h('div', { className: 'flex flex-col items-center gap-1' },
-              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, { isOwner, avatarUrl: profile.avatarUrl, eyeColor: profile.eyeColor })),
-              h('span', { className: 'text-[11px] font-semibold text-emerald-400' }, profile.nickname)
-            ),
-            h('div', { className: 'flex flex-col items-center gap-1' },
-              h('div', { className: 'w-12 h-12 rounded-xl border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)] overflow-hidden bg-zinc-900' }, h(PixelPlayerHead, {})),
-              h('span', { className: 'text-[11px] font-semibold text-zinc-200' }, friendHandItem ? friendHandItem.name : 'Собеседник')
-            )
+            h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат'),
+            isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Владелец')
           ),
           h('div', { className: 'flex items-center gap-2' },
-            h('span', { className: 'text-xs text-emerald-400 mr-2' }, 'Звонок активен'),
-            h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800' }, h(muted ? MicOff : Mic, { size: 15 })),
-            h('button', { onClick: endCall, className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-500' }, 'Завершить')
+            activeChat && !inCall && !roomCall && h('button', { onClick: () => startCallToRoom(), className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
+            activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: () => answerCall(roomCall.hostPeerId), className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
+            inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
           )
         ),
-        h('div', { className: 'flex-1 overflow-y-auto p-6 space-y-3 select-text' },
-          !activeChat ? h('div', { className: 'text-center text-xs text-zinc-600 mt-16' }, 'Чатов пока нет. Введите юзернейм друга в поиске слева или создайте свой клан.') : messages.length === 0 ? h('div', { className: 'text-center text-xs text-zinc-600 mt-10' }, 'Сообщений пока нет. Напишите первым!') : messages.map(m => {
-            const msgSrv = SERVERS[m.server] || SERVERS.holyworld;
-            return h('div', { key: m.id, className: 'bg-[#101014] border border-zinc-800/70 rounded-xl p-3.5 max-w-2xl group relative' },
-              h('div', { className: 'flex items-center justify-between mb-1.5' },
-                h('div', { className: 'flex items-center gap-2' }, h('button', { type: 'button', onClick: () => inspectUserProfile(m.senderUid), className: `font-bold text-sm text-zinc-100 flex items-center gap-1 ${isOwner ? 'hover:underline cursor-pointer' : 'cursor-default'}` }, m.isOwner && h(Crown, { size: 13, className: 'text-yellow-400' }), m.sender), h('span', { className: `text-[10px] font-semibold px-2.5 py-0.5 rounded-md border ${msgSrv.badgeStyle}` }, `${msgSrv.name} • ${m.privilege}`)),
-                isOwner && h('button', { onClick: () => deleteMessageByOwner(m.id), title: 'Удалить сообщение', className: 'opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 transition' }, h(Trash2, { size: 14 }))
-              ),
-              h('p', { className: 'text-sm text-zinc-300 leading-relaxed' }, m.text)
-            );
-          })
+
+        inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-3 flex items-center justify-between' },
+          h('div', { className: 'flex items-center gap-4' },
+            h(AnimatedAvatar, { profile, isOwner, size: 48, voiceLevel }),
+            h('span', { className: 'text-xs text-emerald-400 font-semibold' }, 'Звонок активен')
+          ),
+          h('div', { className: 'flex items-center gap-2' },
+            h('button', { onClick: () => setShowInviteCallModal(!showInviteCallModal), className: 'px-2.5 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-semibold' }, '+ Друга'),
+            h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200' }, h(muted ? MicOff : Mic, { size: 15 })),
+            h('button', { onClick: () => endCall(), className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold' }, 'Завершить')
+          )
         ),
+
+        showInviteCallModal && inCall && h('div', { className: 'bg-[#121218] border-b border-zinc-800 px-6 py-2.5 flex items-center gap-2 flex-wrap' },
+          h('span', { className: 'text-xs text-zinc-400' }, 'Позвать друга:'),
+          friends.map(f => h('button', { key: f.uid, onClick: () => inviteFriendToCall(f), className: 'bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg' }, '+ ' + f.nickname))
+        ),
+
+        h('div', { className: 'flex-1 overflow-y-auto p-6 space-y-3 select-text' },
+          messages.length === 0
+            ? h('div', { className: 'text-center text-xs text-zinc-600 mt-10' }, 'Сообщений пока нет. Напишите первым!')
+            : messages.map(m => {
+                const msgSrv = SERVERS[m.server] || SERVERS.holyworld;
+                return h('div', { key: m.id, className: 'bg-[#101014] border border-zinc-800/70 rounded-xl p-3.5 max-w-2xl group relative' },
+                  h('div', { className: 'flex items-center justify-between mb-1.5' },
+                    h('div', { className: 'flex items-center gap-2' },
+                      h('button', { type: 'button', onClick: () => inspectUserProfile(m.senderUid), className: 'font-bold text-sm text-zinc-100 hover:underline flex items-center gap-1' }, m.isOwner && h(Crown, { size: 13, className: 'text-yellow-400' }), m.sender),
+                      h('span', { className: `text-[10px] font-semibold px-2 py-0.5 rounded border ${msgSrv.badgeStyle}` }, `${msgSrv.name} • ${m.privilege}`)
+                    ),
+                    isOwner && h('button', { onClick: () => deleteDoc(doc(db, 'messages', m.id)), className: 'opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400' }, h(Trash2, { size: 14 }))
+                  ),
+                  h('p', { className: 'text-sm text-zinc-300' }, m.text)
+                );
+              })
+        ),
+
         activeChat && h('form', { onSubmit: sendMessage, className: 'p-4 border-t border-zinc-800/80 flex gap-3' },
-          h('input', { type: 'text', value: inputMsg, onChange: e => setInputMsg(e.target.value), placeholder: `Написать в ${activeChat.title}...`, className: 'flex-1 bg-[#101014] border border-zinc-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-zinc-600' }),
-          h('button', { type: 'submit', className: 'bg-white text-black font-semibold px-5 rounded-xl text-sm hover:bg-zinc-200 transition flex items-center gap-1.5' }, h(Send, { size: 15 }))
+          h('input', { type: 'text', value: inputMsg, onChange: e => setInputMsg(e.target.value), placeholder: `Написать в ${activeChat.title}...`, className: 'flex-1 bg-[#101014] border border-zinc-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none' }),
+          h('button', { type: 'submit', className: 'bg-white text-black font-semibold px-5 rounded-xl text-sm hover:bg-zinc-200' }, h(Send, { size: 15 }))
         )
       ),
-      h(ProfilePanel, { profile, viewedProfile, setViewedProfile, isOwner, updateProfileField })
+
+      h(ProfilePanel, {
+        profile, viewedProfile, setViewedProfile, isOwner, updateProfileField,
+        overlayEnabled, onToggleOverlay: () => setOverlayEnabled(!overlayEnabled),
+        onCallUser: (u) => startCallToRoom([authUser.uid, u.uid].sort().join('_'), u.nickname)
+      }),
+      h(GameOverlay, {
+        visible: overlayEnabled, onClose: () => setOverlayEnabled(false),
+        profile, isOwner, voiceLevel, inCall, muted, onToggleMute: toggleMute,
+        onEndCall: () => endCall(), friendName: activeChat?.title, roomId: activeChat?.room,
+        onToggleInventory: (val) => updateProfileField({ showInventory: val })
+      })
+
     ),
-    !(typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:')) && h('div', { className: 'bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-t border-purple-500/30 px-4 py-2 flex items-center justify-center gap-3 text-xs' },
-      h('span', { className: 'text-zinc-200 font-medium' }, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
-      h('a', { href: 'https://github.com', className: 'bg-white text-black font-bold px-3 py-1 rounded-lg hover:bg-zinc-200 transition text-[11px]' }, 'Скачать клиент')
+
+    incomingInvite && !inCall && h('div', { className: 'fixed bottom-10 right-6 z-50 w-72 bg-[#111118] border-2 border-emerald-500 rounded-2xl p-4 shadow-2xl space-y-3 text-white' },
+      h('div', { className: 'text-xs text-emerald-400 font-bold' }, '📞 Входящий звонок от ' + incomingInvite.fromName),
+      h('div', { className: 'flex gap-2' },
+        h('button', { onClick: () => answerCall(incomingInvite.fromPeerId, true), className: 'flex-1 bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl' }, 'Ответить'),
+        h('button', { onClick: () => deleteDoc(doc(db, 'user_invites', authUser.uid)), className: 'flex-1 bg-zinc-800 text-xs font-bold py-2 rounded-xl' }, 'Сбросить')
+      )
     ),
-    h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600 px-4' }, 'BlockLink — независимое приложение сообщества. Не связано с Mojang, HolyWorld, FunTime и DexLand.')
-  );
+
+    !isDesktop && h('div', { className: 'bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-t border-purple-500/30 px-4 py-1.5 flex items-center justify-center gap-3 text-xs' },
+      h('span', { className: 'text-zinc-200' }, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
+      h('a', { href: 'https://github.com', className: 'bg-white text-black font-bold px-3 py-0.5 rounded-lg text-[11px]' }, 'Скачать клиент')
+    ),
+    h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600' }, 'BlockLink — независимое приложение сообщества.')
+    );
 }
-
-
-
-
-
-
-
-
-
-
-
 
 
 
