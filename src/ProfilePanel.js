@@ -101,7 +101,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
         ? h('button', { onClick: () => setViewedProfile(null), className: 'absolute top-2 right-2 bg-black/80 px-2.5 py-1 rounded-lg text-[11px] text-zinc-300 border border-zinc-700' }, '← Мой профиль')
         : !editing && h('button', { onClick: openEditor, className: 'absolute top-2 right-2 bg-black/80 hover:bg-black px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 text-zinc-200 border border-zinc-700 transition' }, h(Edit3, { size: 11 }), ' Редактировать')
     ),
-    h('div', { className: 'px-5 pb-5 -mt-8 flex-1 overflow-y-auto relative z-10' },
+    h('div', { className: 'px-5 pb-5 -mt-8 pt-2 flex-1 overflow-visible relative z-20' },
             h('div', { className: 'mb-3 flex items-center justify-between' },
         h(AnimatedAvatar, {
           profile: editing ? { ...displayedProfile, avatarUrl, eyeColor, avatarFrame } : displayedProfile,
