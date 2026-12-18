@@ -17,18 +17,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [chatMeta, setChatMeta] = useState(null);
   const [editChatTitle, setEditChatTitle] = useState('');
 
-  React.useEffect(() => {
-    setShowChatSettings(false);
-    if (!activeChat || activeChat.type !== 'clan') { setChatMembersList([]); setChatMeta(null); return; }
-    const clanObj = myClans.find(c => c.room === activeChat.room);
-    if (!clanObj) return;
-    setChatMeta(clanObj);
-    setEditChatTitle(clanObj.name || '');
-    const uids = Array.isArray(clanObj.members) ? clanObj.members : [authUser.uid];
-    Promise.all(uids.map(uid => getDoc(doc(db, 'users', uid)).then(s => s.exists() ? { uid: s.id, ...s.data() } : null))).then(arr => {
-      setChatMembersList(arr.filter(Boolean));
-    });
-  }, [activeChat?.room, myClans]);
+
   const [activeChat, setActiveChat] = useState({ type: 'server', title: '# общий-чат', room: (profile.server || 'holyworld') + '_общий-чат' });
   const [friends, setFriends] = useState(Array.isArray(profile.friends) ? profile.friends : []);
   const [myClans, setMyClans] = useState(Array.isArray(profile.clans) ? profile.clans : []);
