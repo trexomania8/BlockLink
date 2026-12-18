@@ -60,10 +60,10 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     smoothVol > 0.005 && h('svg', {
       viewBox: '0 0 120 120',
       style: {
-        transform: `scale(${0.78 + smoothVol * 0.24})`,
+        transform: `scale(${0.68 + smoothVol * 0.34})`,
         opacity: Math.min(0.95, smoothVol * 1.4)
       },
-      className: 'absolute -inset-3 w-[calc(100%+24px)] h-[calc(100%+24px)] z-0 pointer-events-none transition-transform duration-75'
+      className: 'absolute -inset-5 w-[calc(100%+40px)] h-[calc(100%+40px)] z-0 pointer-events-none transition-transform duration-75'
     },
       h('defs', null,
         h('linearGradient', { id: 'smoothWaveGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
@@ -74,8 +74,8 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
       ),
       (() => {
         const t = wavePhase;
-        const baseR = 42;
-        const maxAmp = 13.5 * smoothVol;
+        const baseR = 47;
+        const maxAmp = 12 * smoothVol;
         const pts = [];
         for (let i = 0; i < 64; i++) {
           const a = (i / 64) * Math.PI * 2;
@@ -89,7 +89,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
         return h('path', {
           d: pts.join(' ') + ' Z',
           fill: 'url(#smoothWaveGrad)',
-          opacity: 0.78
+          opacity: 0.92
         });
       })()
     ),
@@ -218,6 +218,7 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
 
