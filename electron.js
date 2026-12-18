@@ -1,4 +1,4 @@
-﻿import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain } from 'electron';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -97,7 +97,7 @@ function createWindow() {
     }
   });
 
-  mainWin.loadURL('https://github.io');
+  mainWin.loadURL('https://trexomania8.github.io/BlockLink/');
 }
 
 app.whenReady().then(() => {

@@ -1,4 +1,4 @@
-﻿package ru.blocklink.bridge;
+package ru.blocklink.bridge;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -41,7 +41,7 @@ public class BlockLinkBridgeMod implements ClientModInitializer {
             String payload = "{\"items\":[" + String.join(",", jsonItems) + "]}";
             new Thread(() -> {
                 try {
-                    URL url = new URL("http://127.0.0");
+                    URL url = new URL("http://127.0.0.1:25599/inventory");
                     HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                     conn.setRequestMethod("POST");
                     conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
