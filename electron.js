@@ -82,12 +82,16 @@ function createWindow() {
     backgroundColor: '#070709',
     autoHideMenuBar: true,
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
+      preload: path.join(__dirname, 'preload.cjs'),
+      nodeIntegration: false,
+      contextIsolation: true
     }
   });
 
-  mainWin.loadURL('https://trexomania8.github.io/BlockLink/');
+  mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
+  mainWin.webContents.on('did-fail-load', () => {
+    mainWin.webContents.openDevTools({ mode: 'detach' });
+  });
 }
 
 app.whenReady().then(() => {
