@@ -27,7 +27,27 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
 
   const displayedProfile = viewedProfile || profile;
   const displayedServer = SERVERS[displayedProfile.server] || SERVERS.holyworld;
-  const liveInv = Array.isArray(displayedProfile.liveInventory) ? displayedProfile.liveInventory : [];
+  const [bridgeInv, setBridgeInv] = useState(null);
+  const liveInv = bridgeInv || (Array.isArray(displayedProfile.liveInventory) ? displayedProfile.liveInventory : []);
+
+  React.useEffect(() => {
+    let lastHash = '';
+    try {
+      const { ipcRenderer } = window.require('electron');
+      const handler = (_, data) => {
+        if (data && Array.isArray(data.items)) {
+          setBridgeInv(data.items);
+          const nextHash = JSON.stringify(data.items);
+          if (nextHash !== lastHash) {
+            lastHash = nextHash;
+            updateProfileField({ liveInventory: data.items, modInstalled: true });
+          }
+        }
+      };
+      ipcRenderer.on('mc-inventory', handler);
+      return () => ipcRenderer.removeListener('mc-inventory', handler);
+    } catch {}
+  }, []);
 
   const openEditor = () => {
     setErr('');
@@ -161,6 +181,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
                     const ver = document.getElementById('mcVer').value;
                     try {
                       const res = await window.require('electron').ipcRenderer.invoke('install-mc-mod', ver);
+                      if (res.ok) await updateProfileField({ modInstalled: true, showInventory: true });
                       alert(res.msg);
                     } catch { alert('Установка моста доступна в клиенте BlockLink.exe'); }
                   },
@@ -187,6 +208,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
     )
   );
 }
+
 
 
 
