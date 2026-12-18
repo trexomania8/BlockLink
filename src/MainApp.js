@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { signOut } from 'firebase/auth';
 import { doc, setDoc, getDoc, getDocs, collection, deleteDoc, addDoc, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import Peer from 'peerjs';
@@ -406,6 +406,10 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           ),
           h('div', { className: 'flex items-center gap-2' },
             h('button', { onClick: () => setShowInviteCallModal(!showInviteCallModal), className: 'px-2.5 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-semibold' }, '+ Друга'),
+            h('button', {
+              onClick: () => setOverlayEnabled(!overlayEnabled),
+              className: `px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${overlayEnabled ? 'bg-sky-500/25 border-sky-400 text-sky-300' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white'}`
+            }, overlayEnabled ? '🎮 Оверлей: ВКЛ' : '🎮 Оверлей'),
             h('button', { onClick: toggleMute, className: 'p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200' }, h(muted ? MicOff : Mic, { size: 15 })),
             h('button', { onClick: () => endCall(), className: 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold' }, 'Завершить')
           )

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Crown, Eye, EyeOff, Edit3, Check, X, Upload } from 'lucide-react';
 import { db, SERVERS, PixelPlayerHead } from './config.js';
+import { AnimatedAvatar, AVATAR_FRAMES } from './AvatarFrame.js';
 
 const h = React.createElement;
 const BANNERS = [
@@ -13,7 +14,7 @@ const BANNERS = [
 ];
 const EYE_COLORS = ['#38bdf8', '#facc15', '#4ade80', '#f87171', '#c084fc', '#ffffff'];
 
-export default function ProfilePanel({ profile, viewedProfile, setViewedProfile, isOwner, updateProfileField }) {
+export default function ProfilePanel({ profile, viewedProfile, setViewedProfile, isOwner, updateProfileField, overlayEnabled, onToggleOverlay }) {
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState('');
   const [nick, setNick] = useState(profile.nickname);
@@ -24,17 +25,18 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
   const [bannerUrl, setBannerUrl] = useState(profile.bannerUrl || '');
   const [eyeColor, setEyeColor] = useState(profile.eyeColor || '');
   const [bannerColor, setBannerColor] = useState(profile.bannerColor || BANNERS[0]);
+  const [avatarFrame, setAvatarFrame] = useState(profile.avatarFrame || 'none');
+  const isDesktopApp = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
 
   const displayedProfile = viewedProfile || profile;
   const displayedServer = SERVERS[displayedProfile.server] || SERVERS.holyworld;
   const [bridgeInv, setBridgeInv] = useState(null);
   const liveInv = bridgeInv || (Array.isArray(displayedProfile.liveInventory) ? displayedProfile.liveInventory : []);
 
-  React.useEffect(() => {
+    React.useEffect(() => {
     let lastHash = '';
-    try {
-      const { ipcRenderer } = window.require('electron');
-      const handler = (_, data) => {
+    if (window.electronAPI?.onMcInventory) {
+      return window.electronAPI.onMcInventory((data) => {
         if (data && Array.isArray(data.items)) {
           setBridgeInv(data.items);
           const nextHash = JSON.stringify(data.items);
@@ -43,10 +45,8 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             updateProfileField({ liveInventory: data.items, modInstalled: true });
           }
         }
-      };
-      ipcRenderer.on('mc-inventory', handler);
-      return () => ipcRenderer.removeListener('mc-inventory', handler);
-    } catch {}
+      });
+    }
   }, []);
 
   const openEditor = () => {
@@ -54,7 +54,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
     setNick(profile.nickname); setSrv(profile.server); setPriv(profile.privilege);
     setBio(profile.bio || ''); setAvatarUrl(profile.avatarUrl || '');
     setBannerUrl(profile.bannerUrl || ''); setEyeColor(profile.eyeColor || '');
-    setBannerColor(profile.bannerColor || BANNERS[0]);
+    setBannerColor(profile.bannerColor || BANNERS[0]); setAvatarFrame(profile.avatarFrame || 'none');
     setEditing(true);
   };
 
@@ -90,7 +90,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
     await updateProfileField({
       nickname: cleanNick, nicknameLower: cleanNick.toLowerCase(),
       server: srv, privilege: priv, bio: bio.trim(),
-      avatarUrl, bannerUrl, eyeColor, bannerColor
+      avatarUrl, bannerUrl, eyeColor, bannerColor, avatarFrame
     });
     setEditing(false);
   };
@@ -102,8 +102,12 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
         : !editing && h('button', { onClick: openEditor, className: 'absolute top-2 right-2 bg-black/80 hover:bg-black px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 text-zinc-200 border border-zinc-700 transition' }, h(Edit3, { size: 11 }), ' Редактировать')
     ),
     h('div', { className: 'px-5 pb-5 -mt-8 flex-1 overflow-y-auto relative z-10' },
-      h('div', { className: 'w-16 h-16 rounded-2xl bg-[#141419] border-2 border-zinc-700 flex items-center justify-center mb-3 shadow-xl overflow-hidden' },
-        h(PixelPlayerHead, { isOwner: displayedProfile.isOwner, avatarUrl: editing ? avatarUrl : displayedProfile.avatarUrl, eyeColor: editing ? eyeColor : displayedProfile.eyeColor })
+            h('div', { className: 'mb-3 flex items-center justify-between' },
+        h(AnimatedAvatar, {
+          profile: editing ? { ...displayedProfile, avatarUrl, eyeColor, avatarFrame } : displayedProfile,
+          isOwner: displayedProfile.isOwner,
+          size: 72
+        })
       ),
       editing
         ? h('div', { className: 'space-y-2.5 bg-[#070709] p-3 rounded-xl border border-zinc-800' },
@@ -127,6 +131,18 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
               h('div', { className: 'flex gap-1.5' },
                 EYE_COLORS.map(c => h('button', { key: c, type: 'button', onClick: () => setEyeColor(c), style: { backgroundColor: c }, className: `w-5 h-5 rounded border ${eyeColor === c ? 'border-white scale-110' : 'border-zinc-700'}` }))
               )
+            ),
+            h('div', null,
+              h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Анимированная рамка'),
+              (isDesktopApp || isOwner)
+                ? h('select', {
+                    value: avatarFrame,
+                    onChange: e => setAvatarFrame(e.target.value),
+                    className: 'w-full bg-[#101014] border border-purple-500/40 rounded px-2 py-1.5 text-[11px] text-zinc-100 focus:outline-none'
+                  },
+                    AVATAR_FRAMES.map(f => h('option', { key: f.id, value: f.id }, f.name))
+                  )
+                : h('div', { className: 'text-[10px] text-purple-300 bg-purple-500/10 border border-purple-500/30 rounded px-2 py-1.5' }, '🔒 Доступно в клиенте BlockLink.exe')
             ),
             h('div', null,
               h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Фон шапки'),
@@ -170,6 +186,16 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             h('div', { className: `inline-block text-xs font-semibold px-2.5 py-1 rounded-md border mt-2 mb-3 ${displayedServer.badgeStyle}` }, `${displayedServer.name} • ${displayedProfile.privilege}`),
             h('p', { className: 'text-xs text-zinc-400 bg-[#070709] p-3 rounded-xl border border-zinc-800/80 mb-4 break-words' }, displayedProfile.bio),
             
+            !viewedProfile && typeof onToggleOverlay === 'function' && h('div', { className: 'mb-3' },
+              h('button', {
+                type: 'button',
+                onClick: onToggleOverlay,
+                className: `w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between transition ${overlayEnabled ? 'bg-sky-500/20 border-sky-500/50 text-sky-300' : 'bg-[#070709] border-zinc-800 text-zinc-300 hover:border-zinc-700'}`
+              },
+                h('span', null, '🎮 Игровой оверлей (HUD)'),
+                h('span', { className: `text-[10px] px-2 py-0.5 rounded ${overlayEnabled ? 'bg-sky-500 text-black font-bold' : 'bg-zinc-800 text-zinc-400'}` }, overlayEnabled ? 'ВКЛ' : 'ВЫКЛ')
+              )
+            ),
             h('div', { className: 'flex items-center justify-between mb-2.5' },
               h('span', { className: 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500' }, `Инвентарь ${viewedProfile && isOwner ? '(Владелец)' : ''}`),
               !viewedProfile && h('button', { onClick: () => updateProfileField({ showInventory: !profile.showInventory }), className: 'text-xs flex items-center gap-1 text-zinc-400 hover:text-white' }, profile.showInventory ? [h(EyeOff, { key: 'i', size: 12 }), ' Скрыть'] : [h(Eye, { key: 'i', size: 12 }), ' Показать'])

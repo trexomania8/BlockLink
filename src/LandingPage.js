@@ -16,6 +16,9 @@ export default function LandingPage({ onOpenAuth }) {
   }, []);
 
   const isDesktop = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
+  useEffect(() => {
+    if (isDesktop && onOpenAuth) onOpenAuth();
+  }, [isDesktop]);
   return h('div', { className: 'min-h-screen bg-[#060608] text-zinc-100 flex flex-col justify-between font-sans select-none relative overflow-hidden' },
     !isDesktop && h('div', { className: 'w-full bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-b border-purple-500/30 py-2.5 px-4 text-center text-xs text-zinc-200 flex items-center justify-center gap-3' },
       h('span', null, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
@@ -28,7 +31,7 @@ export default function LandingPage({ onOpenAuth }) {
         h('span', null, 'BLOCK', h('span', { className: 'text-zinc-500' }, 'LINK'))
       ),
       h('div', { className: 'flex items-center gap-3' },
-        h('button', { onClick: () => { window.location.href = DL_URL; }, className: 'flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-lg text-xs sm:text-sm transition' }, h(Download, { size: 15 }), ' Скачать (.exe)'),
+        !isDesktop && h('button', { onClick: () => { window.location.href = DL_URL; }, className: 'flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-lg text-xs sm:text-sm transition' }, h(Download, { size: 15 }), ' Скачать (.exe)'),
         h('button', { onClick: onOpenAuth, className: 'bg-white text-black font-semibold px-4 py-2 rounded-lg text-xs sm:text-sm hover:bg-zinc-200 transition' }, 'Войти')
       )
     ),
@@ -51,7 +54,7 @@ export default function LandingPage({ onOpenAuth }) {
         h('button', { onClick: onOpenAuth, className: 'flex items-center gap-2 bg-white text-black font-bold px-7 py-3.5 rounded-xl text-sm hover:bg-zinc-200 transition shadow-xl' },
           'Открыть веб-версию', h(ArrowRight, { size: 17 })
         ),
-        h('button', { onClick: () => { window.location.href = DL_URL; }, className: 'flex items-center gap-2 bg-[#111116] hover:bg-zinc-900 border border-zinc-700 text-zinc-100 font-semibold px-7 py-3.5 rounded-xl text-sm transition' },
+        !isDesktop && h('button', { onClick: () => { window.location.href = DL_URL; }, className: 'flex items-center gap-2 bg-[#111116] hover:bg-zinc-900 border border-zinc-700 text-zinc-100 font-semibold px-7 py-3.5 rounded-xl text-sm transition' },
           h(Download, { size: 17 }), ' Скачать клиент для Windows (.exe)'
         )
       ),
