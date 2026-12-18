@@ -18,9 +18,22 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [editChatTitle, setEditChatTitle] = useState('');
 
 
-  const [activeChat, setActiveChat] = useState({ type: 'server', title: '# общий-чат', room: (profile.server || 'holyworld') + '_общий-чат' });
+  const [activeChat, setActiveChat] = useState(null);
   const [friends, setFriends] = useState(Array.isArray(profile.friends) ? profile.friends : []);
   const [myClans, setMyClans] = useState(Array.isArray(profile.clans) ? profile.clans : []);
+
+  useEffect(() => {
+    setShowChatSettings(false);
+    if (!activeChat || activeChat.type !== 'clan') { setChatMembersList([]); setChatMeta(null); return; }
+    const clanObj = myClans.find(c => c.room === activeChat.room);
+    if (!clanObj) return;
+    setChatMeta(clanObj);
+    setEditChatTitle(clanObj.name || '');
+    const uids = Array.isArray(clanObj.members) ? clanObj.members : [authUser.uid];
+    Promise.all(uids.map(uid => getDoc(doc(db, 'users', uid)).then(s => s.exists() ? { uid: s.id, ...s.data() } : null))).then(arr => {
+      setChatMembersList(arr.filter(Boolean));
+    });
+  }, [activeChat?.room, myClans]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResult, setSearchResult] = useState(null);
   const [searchMsg, setSearchMsg] = useState('');
