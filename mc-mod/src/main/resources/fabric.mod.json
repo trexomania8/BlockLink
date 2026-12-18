@@ -1,0 +1,16 @@
+﻿{
+  "schemaVersion": 1,
+  "id": "blocklink_bridge",
+  "version": "1.0.0",
+  "name": "BlockLink Inventory Bridge",
+  "description": "Transmits real-time Minecraft inventory to BlockLink client",
+  "authors": ["BlockLink"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ru.blocklink.bridge.BlockLinkBridgeMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "fabric-api": "*"
+  }
+}
