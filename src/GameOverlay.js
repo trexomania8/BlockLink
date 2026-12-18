@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings, X, Mic, MicOff, PhoneOff, Crosshair, Sparkles } from 'lucide-react';
 import { AnimatedAvatar } from './AvatarFrame.js';
 
@@ -26,6 +26,16 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [hitSparks, setHitSparks] = useState([]);
   const [trailEnabled, setTrailEnabled] = useState(true);
   const [trailDots, setTrailDots] = useState([]);
+  const [mcItems, setMcItems] = useState([]);
+  const [inGameActive, setInGameActive] = useState(false);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onMcInventory) return;
+    return window.electronAPI.onMcInventory((data) => {
+      if (typeof data?.inGameActive === 'boolean') setInGameActive(data.inGameActive);
+      if (Array.isArray(data?.items)) setMcItems(data.items);
+    });
+  }, []);
 
   useEffect(() => {
     if (!visible || crosshair === 'none') return;
@@ -80,7 +90,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed w-2.5 h-2.5 rounded-full bg-gradient-to-r from-sky-400 to-purple-500 pointer-events-none z-40'
     })),
 
-    crosshair !== 'none' && h('div', {
+    crosshair !== 'none' && inGameActive && h('div', {
       className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center'
     },
       crosshair === 'dot' && h('div', { className: 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]' }),
@@ -106,7 +116,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed left-3 top-1/4 z-50 bg-[#09090D]/95 border border-zinc-700/80 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-[0_0_30px_rgba(0,0,0,0.85)] backdrop-blur-md select-none'
     },
       h('div', { className: 'flex items-center justify-between gap-2 border-b border-zinc-800 pb-1.5' },
-        h('span', { className: 'text-[10px] font-bold text-zinc-400 truncate max-w-[110px]' }, inCall ? ('Звонок #' + (roomId || '1').slice(-4)) : 'Оверлей готов'),
+        h('span', { className: 'text-[10px] font-bold text-zinc-400 truncate max-w-[110px]' }, inCall ? ('Звонок #' + (roomId || '1').slice(-4)) : (inGameActive ? 'В игре (Minecraft)' : 'Меню / Ожидание')),
         h('button', {
           onClick: onClose,
           title: 'Скрыть оверлей',
@@ -120,16 +130,39 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
           inCall && h(AnimatedAvatar, { profile: { nickname: friendName || 'Игрок', avatarFrame: 'uroboros' }, isOwner: false, size: 38, voiceLevel: voiceLevel > 0.05 ? 0 : 0.22 })
         ),
 
-        h('div', { className: 'flex items-center gap-[3px] h-14 px-2 bg-zinc-950/90 border border-zinc-800/80 rounded-xl' },
-          eqBars.map((mult, idx) => {
-            const activeH = inCall ? Math.max(6, Math.min(44, Math.round((voiceLevel * 95 + 10) * mult))) : 5;
-            return h('div', {
-              key: idx,
-              style: { height: activeH + 'px' },
-              className: 'w-1 rounded-full bg-gradient-to-t from-sky-400 via-indigo-500 to-purple-500 transition-all duration-75'
-            });
-          })
+                h('div', { className: 'h-14 w-28 px-1.5 bg-zinc-950/90 border border-zinc-800/80 rounded-xl flex items-center overflow-hidden' },
+          h('svg', { viewBox: '0 0 120 50', className: 'w-full h-full' },
+            h('defs', null,
+              h('linearGradient', { id: 'ovWave', x1: '0%', y1: '0%', x2: '100%', y2: '0%' },
+                h('stop', { offset: '0%', stopColor: '#38bdf8' }),
+                h('stop', { offset: '50%', stopColor: '#818cf8' }),
+                h('stop', { offset: '100%', stopColor: '#a855f7' })
+              )
+            ),
+            [0, 1, 2].map(layer => {
+              const amp = inCall ? Math.max(3, Math.min(20, voiceLevel * (48 - layer * 10))) : 2;
+              const phase = Date.now() / (140 + layer * 45);
+              const pts = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(x => {
+                const env = Math.sin((x / 120) * Math.PI);
+                const y = 25 + Math.sin(x * 0.09 + phase + layer) * amp * env;
+                return `${x},${y.toFixed(1)}`;
+              }).join(' ');
+              return h('polyline', {
+                key: layer,
+                fill: 'none',
+                stroke: 'url(#ovWave)',
+                strokeWidth: layer === 0 ? 2.6 : 1.5,
+                strokeLinecap: 'round',
+                opacity: 1 - layer * 0.28,
+                points: pts
+              });
+            })
+          )
         )
+      ),
+
+      profile?.showInventory !== false && mcItems.length > 0 && h('div', { className: 'grid grid-cols-3 gap-1 pt-1.5 border-t border-zinc-800 max-w-[210px]' },
+        mcItems.slice(0, 9).map((it, idx) => h('div', { key: idx, className: 'bg-zinc-950/90 border border-zinc-800 rounded px-1.5 py-1 text-[9px] text-zinc-200 truncate text-center' }, it.name))
       ),
 
       h('div', { className: 'flex items-center justify-between gap-1.5 border-t border-zinc-800 pt-1.5' },
@@ -184,4 +217,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
     )
   );
 }
+
+
+
 
