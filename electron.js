@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -10,51 +10,41 @@ const __dirname = path.dirname(__filename);
 
 let mainWin = null;
 
-function findMinecraftModsDir() {
-  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  const candidates = [
-    path.join(appData, '.minecraft', 'mods'),
-    path.join(appData, '.tlauncher', 'legacy', 'Minecraft', 'game', 'mods'),
-    path.join(os.homedir(), 'Minecraft', 'mods')
-  ];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.dirname(dir))) {
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      return dir;
-    }
-  }
-  const fallback = path.join(appData, '.minecraft', 'mods');
-  fs.mkdirSync(fallback, { recursive: true });
-  return fallback;
-}
-
-ipcMain.handle('install-mc-mod', async (_, ver) => {
+function autoInstallBridgeToAllFolders() {
   try {
-    const cleanVer = String(ver || '').replace(/[^0-9.]/g, '');
-    const modsSource = path.join(__dirname, 'mods-bin');
-    const exactJar = path.join(modsSource, `BlockLinkBridge-${cleanVer}.jar`);
-    const universalJar = path.join(modsSource, 'BlockLinkBridge-universal.jar');
-    const srcJar = fs.existsSync(exactJar) ? exactJar : universalJar;
+    const srcJar = path.join(__dirname, 'mods-bin', 'BlockLinkBridge-universal.jar');
+    if (!fs.existsSync(srcJar)) return;
 
-    if (!fs.existsSync(srcJar)) {
-      return { ok: false, msg: `Файл мода для ${cleanVer} не найден. Дождитесь сборки новой версии клиента.` };
-    }
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    const targetDirs = new Set([
+      path.join(appData, '.minecraft', 'mods'),
+      path.join(appData, '.tlauncher', 'legacy', 'Minecraft', 'game', 'mods')
+    ]);
 
-    const targetDir = findMinecraftModsDir();
-    // Удаляем старые версии моста BlockLink, чтобы не было конфликтов
-    for (const f of fs.readdirSync(targetDir)) {
-      if (f.startsWith('BlockLinkBridge-') && f.endsWith('.jar')) {
-        fs.unlinkSync(path.join(targetDir, f));
+    const versionsRoot = path.join(appData, '.minecraft', 'versions');
+    if (fs.existsSync(versionsRoot)) {
+      for (const verFolder of fs.readdirSync(versionsRoot)) {
+        const verPath = path.join(versionsRoot, verFolder);
+        if (fs.statSync(verPath).isDirectory()) {
+          targetDirs.add(path.join(verPath, 'mods'));
+        }
       }
     }
-    fs.copyFileSync(srcJar, path.join(targetDir, `BlockLinkBridge-${cleanVer}.jar`));
-    return { ok: true, msg: `Мост для Minecraft ${cleanVer} установлен в ${targetDir}! Запустите Minecraft (Fabric).` };
-  } catch (err) {
-    return { ok: false, msg: 'Ошибка установки моста: ' + err.message };
-  }
-});
 
-// Локальный мост на порту 25599: принимает реальный инвентарь с сервера/мира Minecraft
+    for (const dir of targetDirs) {
+      try {
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        for (const f of fs.readdirSync(dir)) {
+          if (f.startsWith('BlockLinkBridge') && f.endsWith('.jar')) {
+            fs.unlinkSync(path.join(dir, f));
+          }
+        }
+        fs.copyFileSync(srcJar, path.join(dir, 'BlockLinkBridge.jar'));
+      } catch {}
+    }
+  } catch {}
+}
+
 const bridgeServer = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -97,10 +87,11 @@ function createWindow() {
     }
   });
 
-  mainWin.loadURL('https://trexomania8.github.io/BlockLink/');
+  mainWin.loadURL('https:https://github.io');
 }
 
 app.whenReady().then(() => {
+  autoInstallBridgeToAllFolders();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
