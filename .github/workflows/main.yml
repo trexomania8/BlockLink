@@ -17,12 +17,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build Minecraft Fabric Bridge Mod
+        run: |
+          mkdir -Force mods-bin
+          cd mc-mod
+          gradle build --no-daemon
+          $jar = Get-ChildItem build\libs\*.jar | Where-Object { $_.Name -notmatch "sources" } | Select-Object -First 1
+          if ($jar) {
+            Copy-Item $jar.FullName -Destination "..\mods-bin\BlockLinkBridge-universal.jar" -Force
+          }
       - run: npm install
       - run: npm run build
       - name: Package Windows EXE
         run: |
           npm install -D electron electron-builder
-          node -e '
+          node --input-type=commonjs -e '
             const fs = require("fs");
             const pkg = JSON.parse(fs.readFileSync("package.json"));
             pkg.version = "0.0.0";
@@ -30,7 +43,7 @@ jobs:
             pkg.build = {
               appId: "ru.blocklink.app",
               productName: "BlockLink",
-              files: ["dist/**/*", "electron.js"],
+              files: ["dist/**/*", "electron.js", "mods-bin/**/*"],
               win: { target: "nsis", artifactName: "BlockLink-Setup-0.0.0.exe" }
             };
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
