@@ -134,7 +134,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             ),
             h('div', null,
               h('label', { className: 'block text-[10px] uppercase text-zinc-500 mb-1' }, 'Анимированная рамка'),
-              (isDesktopApp || isOwner)
+              isDesktopApp
                 ? h('select', {
                     value: avatarFrame,
                     onChange: e => setAvatarFrame(e.target.value),
@@ -186,7 +186,7 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
             h('div', { className: `inline-block text-xs font-semibold px-2.5 py-1 rounded-md border mt-2 mb-3 ${displayedServer.badgeStyle}` }, `${displayedServer.name} • ${displayedProfile.privilege}`),
             h('p', { className: 'text-xs text-zinc-400 bg-[#070709] p-3 rounded-xl border border-zinc-800/80 mb-4 break-words' }, displayedProfile.bio),
             
-            !viewedProfile && typeof onToggleOverlay === 'function' && h('div', { className: 'mb-3' },
+            isDesktopApp && isDesktopApp && !viewedProfile && typeof onToggleOverlay === 'function' && h('div', { className: 'mb-3' },
               h('button', {
                 type: 'button',
                 onClick: onToggleOverlay,
