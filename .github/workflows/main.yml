@@ -1,4 +1,4 @@
-name: Build BlockLink EXE & Site
+﻿name: Build and Deploy BlockLink
 on:
   push:
     branches: [ main ]
@@ -10,25 +10,6 @@ permissions:
   id-token: write
 
 jobs:
-  deploy-site:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build
-      - uses: actions/configure-pages@v4
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: './dist'
-      - id: deployment
-        uses: actions/deploy-pages@v4
-
   build-windows:
     runs-on: windows-latest
     steps:
@@ -44,15 +25,41 @@ jobs:
           node -e '
             const fs = require("fs");
             const pkg = JSON.parse(fs.readFileSync("package.json"));
+            pkg.version = "0.0.0";
             pkg.main = "electron.js";
             pkg.build = {
               appId: "ru.blocklink.app",
               productName: "BlockLink",
-              files: ["dist/**/*", "electron.js", "mods-bin/**/*"],
-              win: { target: "nsis" }
+              files: ["dist/**/*", "electron.js"],
+              win: { target: "nsis", artifactName: "BlockLink-Setup-0.0.0.exe" }
             };
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
           '
-          npx electron-builder --win --publish always
+          npx electron-builder --win --publish never
+      - name: Upload EXE to v1.0.0 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          files: dist/BlockLink-Setup-0.0.0.exe
+          overwrite: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy-site:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: './dist'
+      - id: deployment
+        uses: actions/deploy-pages@v4
