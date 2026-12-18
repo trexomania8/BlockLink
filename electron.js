@@ -74,6 +74,7 @@ const bridgeServer = http.createServer((req, res) => {
 bridgeServer.listen(25599, '127.0.0.1', () => {});
 
 function createWindow() {
+  const preloadPath = path.join(__dirname, 'preload.cjs');
   mainWin = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -82,16 +83,14 @@ function createWindow() {
     backgroundColor: '#070709',
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      ...(fs.existsSync(preloadPath) ? { preload: preloadPath } : {}),
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      webSecurity: false
     }
   });
 
   mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
-  mainWin.webContents.on('did-fail-load', () => {
-    mainWin.webContents.openDevTools({ mode: 'detach' });
-  });
 }
 
 app.whenReady().then(() => {
