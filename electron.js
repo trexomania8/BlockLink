@@ -57,9 +57,8 @@ const bridgeServer = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const parsed = JSON.parse(body);
-        if (mainWin && !mainWin.isDestroyed()) {
-          mainWin.webContents.send('mc-inventory', parsed);
-        }
+        if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('mc-inventory', parsed);
+        if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('mc-inventory', parsed);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end('{"ok":true}');
       } catch {
