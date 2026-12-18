@@ -411,52 +411,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           h('div', { className: 'flex items-center gap-2' },
             activeChat && !inCall && !roomCall && h('button', { onClick: () => startCallToRoom(), className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
             activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: () => answerCall(roomCall.hostPeerId), className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
-            showChatSettings && activeChat?.type === 'clan' && chatMeta && (() => {
-          const isChatCreator = chatMeta.ownerUid === authUser.uid || isOwner;
-          const chatAdmins = Array.isArray(chatMeta.admins) ? chatMeta.admins : [];
-          const canManageChat = isChatCreator || chatAdmins.includes(authUser.uid);
-          const toggleChatAdmin = async (targetUid) => {
-            const nextAdmins = chatAdmins.includes(targetUid) ? chatAdmins.filter(x => x !== targetUid) : [...chatAdmins, targetUid];
-            await setDoc(doc(db, 'clans', chatMeta.id), { admins: nextAdmins }, { merge: true });
-          };
-          const saveChatPrefs = async (patch) => {
-            await setDoc(doc(db, 'clans', chatMeta.id), patch, { merge: true });
-            if (patch.name) setActiveChat({ ...activeChat, title: patch.name });
-          };
-          return h('div', { className: 'bg-[#0c0c12] border-b border-zinc-800 px-6 py-4 space-y-3 text-xs' },
-            h('div', { className: 'flex items-center justify-between' },
-              h('span', { className: 'font-bold text-zinc-200 uppercase tracking-wider text-[11px]' }, 'Настройки чата и участники (' + chatMembersList.length + ')'),
-              h('button', { onClick: () => setShowChatSettings(false), className: 'text-zinc-400 hover:text-white text-xs' }, '✕ Закрыть')
-            ),
-            canManageChat && h('div', { className: 'flex flex-wrap items-center gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
-              h('input', { type: 'text', value: editChatTitle, onChange: e => setEditChatTitle(e.target.value), className: 'bg-[#101015] border border-zinc-700 rounded px-2.5 py-1 text-xs text-white' }),
-              h('button', { onClick: () => editChatTitle.trim() && saveChatPrefs({ name: editChatTitle.trim() }), className: 'bg-white text-black font-bold px-2.5 py-1 rounded text-[11px]' }, 'Переименовать'),
-              h('label', { className: 'flex items-center gap-1.5 text-[11px] text-zinc-300 ml-2 cursor-pointer' },
-                h('input', { type: 'checkbox', checked: Boolean(chatMeta.onlyAdminsWrite), onChange: e => saveChatPrefs({ onlyAdminsWrite: e.target.checked }) }),
-                'Пишут только админы'
-              )
-            ),
-            h('div', { className: 'flex flex-wrap gap-2 pt-1' },
-              chatMembersList.map(m => {
-                const isMemberCreator = m.uid === chatMeta.ownerUid;
-                const isMemberAdmin = chatAdmins.includes(m.uid);
-                return h('div', { key: m.uid, className: 'flex items-center gap-2 bg-[#111118] border border-zinc-800 rounded-xl px-2.5 py-1.5' },
-                  h('div', { onClick: () => inspectUserProfile(m.uid), className: 'flex items-center gap-2 cursor-pointer hover:opacity-80' },
-                    h(AnimatedAvatar, { profile: m, isOwner: m.isOwner, size: 28 }),
-                    h('span', { className: 'font-semibold text-zinc-200' }, m.nickname),
-                    (isMemberCreator || isMemberAdmin) && h('span', { className: 'text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40' }, isMemberCreator ? 'Создатель' : 'Админ')
-                  ),
-                  isChatCreator && !isMemberCreator && h('button', {
-                    onClick: () => toggleChatAdmin(m.uid),
-                    className: 'ml-1 text-[10px] px-2 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 text-amber-300 border border-zinc-700'
-                  }, isMemberAdmin ? 'Снять админа' : '+ Админ')
-                );
-              })
-            )
-          );
-        })(),
-
-        inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
+            inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
           )
         ),
 
@@ -504,6 +459,53 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
             )
           );
         })(),
+
+            showChatSettings && activeChat?.type === 'clan' && chatMeta && (() => {
+          const isChatCreator = chatMeta.ownerUid === authUser.uid || isOwner;
+          const chatAdmins = Array.isArray(chatMeta.admins) ? chatMeta.admins : [];
+          const canManageChat = isChatCreator || chatAdmins.includes(authUser.uid);
+          const toggleChatAdmin = async (targetUid) => {
+            const nextAdmins = chatAdmins.includes(targetUid) ? chatAdmins.filter(x => x !== targetUid) : [...chatAdmins, targetUid];
+            await setDoc(doc(db, 'clans', chatMeta.id), { admins: nextAdmins }, { merge: true });
+          };
+          const saveChatPrefs = async (patch) => {
+            await setDoc(doc(db, 'clans', chatMeta.id), patch, { merge: true });
+            if (patch.name) setActiveChat({ ...activeChat, title: patch.name });
+          };
+          return h('div', { className: 'bg-[#0c0c12] border-b border-zinc-800 px-6 py-4 space-y-3 text-xs' },
+            h('div', { className: 'flex items-center justify-between' },
+              h('span', { className: 'font-bold text-zinc-200 uppercase tracking-wider text-[11px]' }, 'Настройки чата и участники (' + chatMembersList.length + ')'),
+              h('button', { onClick: () => setShowChatSettings(false), className: 'text-zinc-400 hover:text-white text-xs' }, '✕ Закрыть')
+            ),
+            canManageChat && h('div', { className: 'flex flex-wrap items-center gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
+              h('input', { type: 'text', value: editChatTitle, onChange: e => setEditChatTitle(e.target.value), className: 'bg-[#101015] border border-zinc-700 rounded px-2.5 py-1 text-xs text-white' }),
+              h('button', { onClick: () => editChatTitle.trim() && saveChatPrefs({ name: editChatTitle.trim() }), className: 'bg-white text-black font-bold px-2.5 py-1 rounded text-[11px]' }, 'Переименовать'),
+              h('label', { className: 'flex items-center gap-1.5 text-[11px] text-zinc-300 ml-2 cursor-pointer' },
+                h('input', { type: 'checkbox', checked: Boolean(chatMeta.onlyAdminsWrite), onChange: e => saveChatPrefs({ onlyAdminsWrite: e.target.checked }) }),
+                'Пишут только админы'
+              )
+            ),
+            h('div', { className: 'flex flex-wrap gap-2 pt-1' },
+              chatMembersList.map(m => {
+                const isMemberCreator = m.uid === chatMeta.ownerUid;
+                const isMemberAdmin = chatAdmins.includes(m.uid);
+                return h('div', { key: m.uid, className: 'flex items-center gap-2 bg-[#111118] border border-zinc-800 rounded-xl px-2.5 py-1.5' },
+                  h('div', { onClick: () => inspectUserProfile(m.uid), className: 'flex items-center gap-2 cursor-pointer hover:opacity-80' },
+                    h(AnimatedAvatar, { profile: m, isOwner: m.isOwner, size: 28 }),
+                    h('span', { className: 'font-semibold text-zinc-200' }, m.nickname),
+                    (isMemberCreator || isMemberAdmin) && h('span', { className: 'text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40' }, isMemberCreator ? 'Создатель' : 'Админ')
+                  ),
+                  isChatCreator && !isMemberCreator && h('button', {
+                    onClick: () => toggleChatAdmin(m.uid),
+                    className: 'ml-1 text-[10px] px-2 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 text-amber-300 border border-zinc-700'
+                  }, isMemberAdmin ? 'Снять админа' : '+ Админ')
+                );
+              })
+            )
+          );
+        })(),
+
+        inCall &&
 
         inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-3 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-4' },
