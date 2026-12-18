@@ -131,39 +131,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
         h('line', { x1: -5.5, y1: -5.4, x2: -5.5, y2: -3, stroke: '#09090b', strokeWidth: 1 })
       )
     ),
-    frame === 'molten_chain' && h('svg', { viewBox: '0 0 120 144', style: { animation: 'chainSway 3.2s ease-in-out infinite' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+54px)] z-20 pointer-events-none' },
-      h('defs', null,
-        h('filter', { id: 'chain3DShadow', x: '-30%', y: '-30%', width: '160%', height: '160%' }, h('feDropShadow', { dx: '0', dy: '3', stdDeviation: '2', floodColor: '#000000', floodOpacity: '1' })),
-        h('filter', { id: 'moltenBloom', x: '-70%', y: '-70%', width: '240%', height: '240%' }, h('feGaussianBlur', { stdDeviation: '2.8', result: 'blur' }), h('feMerge', null, h('feMergeNode', { in: 'blur' }), h('feMergeNode', { in: 'SourceGraphic' }))),
-        h('linearGradient', { id: 'steel3DBody', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, h('stop', { offset: '0%', stopColor: '#ffffff' }), h('stop', { offset: '30%', stopColor: '#71717a' }), h('stop', { offset: '65%', stopColor: '#09090b' }), h('stop', { offset: '100%', stopColor: '#d4d4d8' })),
-        h('linearGradient', { id: 'lavaRedOrange', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, h('stop', { offset: '0%', stopColor: '#3f3f46' }), h('stop', { offset: '35%', stopColor: '#b91c1c' }), h('stop', { offset: '70%', stopColor: '#ea580c' }), h('stop', { offset: '100%', stopColor: '#f97316' }))
-      ),
-      h('g', { transform: 'rotate(-14 60 56)', filter: 'url(#chain3DShadow)' }, ...Array.from({ length: 16 }, (_, i) => {
-        const deg = i * (360 / 16); const rad = (deg * Math.PI) / 180; const x = 60 + Math.cos(rad) * 48; const y = 56 + Math.sin(rad) * 43;
-        return h('g', { key: 'm1_' + i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})` },
-          h('rect', { x: -8.5, y: -4.2, width: 17, height: 8.4, rx: 4.2, fill: 'none', stroke: '#050507', strokeWidth: 4.8 }),
-          h('rect', { x: -8.5, y: -4.2, width: 17, height: 8.4, rx: 4.2, fill: 'none', stroke: 'url(#steel3DBody)', strokeWidth: 3.1 }),
-          h('line', { x1: -5, y1: -2.4, x2: 5, y2: -2.4, stroke: '#ffffff', strokeWidth: 1.1 })
-        );
-      })),
-      h('g', { transform: 'rotate(16 60 57)', filter: 'url(#chain3DShadow)' }, ...Array.from({ length: 16 }, (_, i) => {
-        const deg = i * (360 / 16) + 11; const rad = (deg * Math.PI) / 180; const x = 60 + Math.cos(rad) * 44; const y = 57 + Math.sin(rad) * 51;
-        return h('g', { key: 'm2_' + i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})` },
-          h('rect', { x: -8.5, y: -4.2, width: 17, height: 8.4, rx: 4.2, fill: 'none', stroke: '#050507', strokeWidth: 4.8 }),
-          h('rect', { x: -8.5, y: -4.2, width: 17, height: 8.4, rx: 4.2, fill: 'none', stroke: 'url(#steel3DBody)', strokeWidth: 3.1 }),
-          h('line', { x1: -5, y1: -2.4, x2: 5, y2: -2.4, stroke: '#ffffff', strokeWidth: 1.1 })
-        );
-      })),
-      h('g', { transform: 'translate(91, 93)' },
-        h('rect', { x: -4.2, y: 0, width: 8.4, height: 14, rx: 4.2, fill: 'none', stroke: '#050507', strokeWidth: 4.6 }),
-        h('rect', { x: -4.2, y: 0, width: 8.4, height: 14, rx: 4.2, fill: 'none', stroke: 'url(#steel3DBody)', strokeWidth: 3 }),
-        h('g', { filter: 'url(#moltenBloom)' },
-          h('path', { d: 'M -3.5 12 L -3.5 23 C -3.5 27, 3.5 27, 3.5 23 L 3.5 12', fill: 'none', stroke: 'url(#lavaRedOrange)', strokeWidth: 3.2, strokeLinecap: 'round' }),
-          h('path', { d: 'M -1.6 21 L 0 32 L 1.6 21 Z', fill: '#f97316' }),
-          h('circle', { cx: 0, cy: 33, r: 2.7, fill: '#ea580c', style: { animation: 'dripFall 1.8s infinite ease-in' } })
-        )
-      )
-    ),
+    frame === 'molten_chain' && h(RealisticMoltenChain3D),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
