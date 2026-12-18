@@ -12,15 +12,17 @@ export const AVATAR_FRAMES = [
 ];
 
 export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) {
-  const [smoothVol, setSmoothVol] = React.useState(0);
+    const [smoothVol, setSmoothVol] = React.useState(0);
+  const [wavePhase, setWavePhase] = React.useState(0);
   React.useEffect(() => {
     let raf;
     const tick = () => {
+      setWavePhase(p => p + 0.09);
       setSmoothVol(prev => {
-        const target = voiceLevel > 0.025 ? Math.min(1, voiceLevel * 2.2) : 0;
-        const speed = target > prev ? 0.28 : 0.08;
+        const target = voiceLevel > 0.02 ? Math.min(1, voiceLevel * 2.8) : 0;
+        const speed = target > prev ? 0.32 : 0.07;
         const next = prev + (target - prev) * speed;
-        return next < 0.004 ? 0 : next;
+        return next < 0.005 ? 0 : next;
       });
       raf = requestAnimationFrame(tick);
     };
@@ -58,7 +60,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     smoothVol > 0.005 && h('svg', {
       viewBox: '0 0 120 120',
       style: {
-        transform: `scale(${0.86 + smoothVol * 0.16})`,
+        transform: `scale(${0.78 + smoothVol * 0.24})`,
         opacity: Math.min(0.95, smoothVol * 1.4)
       },
       className: 'absolute -inset-3 w-[calc(100%+24px)] h-[calc(100%+24px)] z-0 pointer-events-none transition-transform duration-75'
@@ -71,9 +73,9 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
         )
       ),
       (() => {
-        const t = Date.now() / 180;
-        const baseR = 45;
-        const maxAmp = 6.5 * smoothVol;
+        const t = wavePhase;
+        const baseR = 40;
+        const maxAmp = 11.5 * smoothVol;
         const pts = [];
         for (let i = 0; i < 64; i++) {
           const a = (i / 64) * Math.PI * 2;
@@ -215,6 +217,7 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
 
