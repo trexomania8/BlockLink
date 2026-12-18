@@ -55,14 +55,42 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
       }
     `),
 
-    voiceLevel > 0.04 && h('div', {
+    smoothVol > 0.005 && h('svg', {
+      viewBox: '0 0 120 120',
       style: {
-        transform: `scale(${1 + Math.min(voiceLevel * 0.45, 0.34)})`,
-        boxShadow: '0 0 22px rgba(56, 189, 248, 0.75), 0 0 36px rgba(168, 85, 247, 0.65)'
+        transform: `scale(${0.86 + smoothVol * 0.16})`,
+        opacity: Math.min(0.95, smoothVol * 1.4)
       },
-      className: 'absolute -inset-2 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-purple-500 opacity-85 transition-transform duration-75 pointer-events-none'
-    }),
-
+      className: 'absolute -inset-3 w-[calc(100%+24px)] h-[calc(100%+24px)] z-0 pointer-events-none transition-transform duration-75'
+    },
+      h('defs', null,
+        h('linearGradient', { id: 'smoothWaveGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+          h('stop', { offset: '0%', stopColor: '#38bdf8' }),
+          h('stop', { offset: '50%', stopColor: '#818cf8' }),
+          h('stop', { offset: '100%', stopColor: '#a855f7' })
+        )
+      ),
+      (() => {
+        const t = Date.now() / 180;
+        const baseR = 45;
+        const maxAmp = 6.5 * smoothVol;
+        const pts = [];
+        for (let i = 0; i < 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          const w1 = Math.sin(a * 3 + t) * 0.55;
+          const w2 = Math.cos(a * 5 - t * 1.3) * 0.45;
+          const r = baseR + (w1 + w2) * maxAmp;
+          const x = 60 + Math.cos(a) * r;
+          const y = 60 + Math.sin(a) * r;
+          pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
+        }
+        return h('path', {
+          d: pts.join(' ') + ' Z',
+          fill: 'url(#smoothWaveGrad)',
+          opacity: 0.78
+        });
+      })()
+    ),
     h('div', {
       style: { borderRadius: '50%', overflow: 'hidden' }, className: 'relative w-full h-full rounded-full overflow-hidden bg-zinc-900 border-2 border-zinc-800 z-10 flex items-center justify-center'
     },
@@ -187,6 +215,7 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
 
