@@ -51,9 +51,12 @@ jobs:
             Copy-Item $jar.FullName -Destination "..\mods-bin\BlockLinkBridge-universal.jar" -Force
           }
       - run: npm install
-      - run: npm run build
+      - run: npx vite build --base=./
       - name: Package Windows EXE
         run: |
+          $encP = New-Object System.Text.UTF8Encoding($false)
+          $pCode = "const { contextBridge, ipcRenderer } = require('electron'); contextBridge.exposeInMainWorld('electronAPI', { onMcInventory: (cb) => { const l = (_, d) => cb(d); ipcRenderer.on('mc-inventory', l); return () => ipcRenderer.removeListener('mc-inventory', l); } });"
+          [System.IO.File]::WriteAllText("$PWD\preload.cjs", $pCode, $encP)
           npm install -D electron electron-builder
           node --input-type=commonjs -e '
             const fs = require("fs");
@@ -63,7 +66,7 @@ jobs:
             pkg.build = {
               appId: "ru.blocklink.app",
               productName: "BlockLink",
-              files: ["dist/**/*", "electron.js", "mods-bin/**/*"],
+              files: ["dist/**/*", "electron.js", "preload.cjs", "mods-bin/**/*"],
               win: { target: "nsis", artifactName: "BlockLink-Setup-0.0.0.exe" }
             };
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
