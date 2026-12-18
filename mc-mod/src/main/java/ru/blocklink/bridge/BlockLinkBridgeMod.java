@@ -19,7 +19,7 @@ public class BlockLinkBridgeMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
             ticks++;
-            if (ticks < 40) return; // каждые 2 секунды
+            if (ticks < 10) return; // каждые 2 секунды
             ticks = 0;
             sendInventory(client);
         });
@@ -38,7 +38,7 @@ public class BlockLinkBridgeMod implements ClientModInitializer {
                     : "text-zinc-200 border-zinc-700";
                 jsonItems.add("{\"name\":\"" + label + "\",\"rarity\":\"" + rarity + "\"}");
             }
-            String payload = "{\"items\":[" + String.join(",", jsonItems) + "]}";
+            boolean inGameActive = (client.player != null && client.currentScreen == null); String payload = "{\"inGameActive\":" + inGameActive + ",\"items\":[" + String.join(",", jsonItems) + "]}";
             new Thread(() -> {
                 try {
                     URL url = new URL("http://127.0.0.1:25599/inventory");
