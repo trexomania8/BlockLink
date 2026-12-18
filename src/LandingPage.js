@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { Download, ArrowRight, Shield, Users, Radio, Cpu } from 'lucide-react';
 import { db, SERVERS } from './config.js';
@@ -15,6 +15,7 @@ export default function LandingPage({ onOpenAuth }) {
     }, () => setOnlineCount(1));
   }, []);
 
+  const isDesktop = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
   return h('div', { className: 'min-h-screen bg-[#060608] text-zinc-100 flex flex-col justify-between font-sans select-none relative overflow-hidden' },
     !isDesktop && h('div', { className: 'w-full bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-b border-purple-500/30 py-2.5 px-4 text-center text-xs text-zinc-200 flex items-center justify-center gap-3' },
       h('span', null, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
