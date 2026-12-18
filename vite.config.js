@@ -2,6 +2,6 @@
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  base: './',
+  base: '/BlockLink/',
   plugins: [react()]
 });
