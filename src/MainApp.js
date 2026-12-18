@@ -411,6 +411,10 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
             isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Владелец')
           ),
           h('div', { className: 'flex items-center gap-2' },
+            !isDesktop && h('a', {
+              href: 'https://github.com/trexomania8/BlockLink/releases/download/v1.0.0/BlockLink-Setup-0.0.0.exe',
+              className: 'bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/50 text-purple-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition'
+            }, '⬇ Скачать (.exe)'),
             activeChat && !inCall && !roomCall && h('button', { onClick: () => startCallToRoom(), className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
             activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: () => answerCall(roomCall.hostPeerId), className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
             inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
