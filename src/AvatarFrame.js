@@ -203,8 +203,9 @@ export function useVoiceLevel(stream, active) {
 
       const tick = () => {
         analyser.getByteFrequencyData(data);
-        const avg = data.reduce((a, b) => a + b, 0) / data.length;
-        setLevel(avg / 255);
+        const voiceBins = data.slice(0, 8);
+        const avg = voiceBins.reduce((a, b) => a + b, 0) / voiceBins.length;
+        setLevel(Math.min(1, (avg / 255) * 2.8));
         raf = requestAnimationFrame(tick);
       };
       tick();
@@ -217,6 +218,7 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
 
