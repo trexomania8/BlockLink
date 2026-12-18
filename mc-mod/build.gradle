@@ -7,7 +7,7 @@ group = 'ru.blocklink'
 
 repositories {
     mavenCentral()
-    maven { url 'https:https://fabricmc.net' }
+    maven { url 'https://maven.fabricmc.net/' }
 }
 
 dependencies {
