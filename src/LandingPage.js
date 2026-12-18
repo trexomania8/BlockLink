@@ -48,7 +48,7 @@ export default function LandingPage({ onOpenAuth }) {
         'Связь для игроков Minecraft без лагов'
       ),
       h('p', { className: 'text-zinc-400 text-sm sm:text-base max-w-2xl mx-auto mb-8 leading-relaxed' },
-        'Голосовые P2P-звонки без нагрузки на ПК, личные чаты, свои кланы, синхронизация инвентаря и статусы для серверов HolyWorld, FunTime и DexLand.'
+        'Голосовые P2P-звонки без нагрузки на ПК, личные чаты, свои чаты, синхронизация инвентаря и статусы для серверов HolyWorld, FunTime и DexLand.'
       ),
       h('div', { className: 'flex flex-wrap items-center justify-center gap-3 mb-12' },
         h('button', { onClick: onOpenAuth, className: 'flex items-center gap-2 bg-white text-black font-bold px-7 py-3.5 rounded-xl text-sm hover:bg-zinc-200 transition shadow-xl' },
@@ -71,7 +71,7 @@ export default function LandingPage({ onOpenAuth }) {
         ),
         h('div', { className: 'bg-[#0D0D11] border border-zinc-800/80 p-5 rounded-2xl' },
           h(Users, { size: 20, className: 'text-cyan-400 mb-3' }),
-          h('h3', { className: 'font-bold text-sm mb-1' }, 'Друзья и свои кланы'),
+          h('h3', { className: 'font-bold text-sm mb-1' }, 'Друзья и свои чаты'),
           h('p', { className: 'text-xs text-zinc-500' }, 'Уникальные никнеймы, поиск тиммейтов, личные чаты и создание собственных каналов.')
         ),
         h('div', { className: 'bg-[#0D0D11] border border-zinc-800/80 p-5 rounded-2xl' },

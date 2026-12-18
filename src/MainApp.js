@@ -12,6 +12,23 @@ const h = React.createElement;
 
 export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [viewedProfile, setViewedProfile] = useState(null);
+  const [showChatSettings, setShowChatSettings] = useState(false);
+  const [chatMembersList, setChatMembersList] = useState([]);
+  const [chatMeta, setChatMeta] = useState(null);
+  const [editChatTitle, setEditChatTitle] = useState('');
+
+  React.useEffect(() => {
+    setShowChatSettings(false);
+    if (!activeChat || activeChat.type !== 'clan') { setChatMembersList([]); setChatMeta(null); return; }
+    const clanObj = myClans.find(c => c.room === activeChat.room);
+    if (!clanObj) return;
+    setChatMeta(clanObj);
+    setEditChatTitle(clanObj.name || '');
+    const uids = Array.isArray(clanObj.members) ? clanObj.members : [authUser.uid];
+    Promise.all(uids.map(uid => getDoc(doc(db, 'users', uid)).then(s => s.exists() ? { uid: s.id, ...s.data() } : null))).then(arr => {
+      setChatMembersList(arr.filter(Boolean));
+    });
+  }, [activeChat?.room, myClans]);
   const [activeChat, setActiveChat] = useState({ type: 'server', title: '# общий-чат', room: (profile.server || 'holyworld') + '_общий-чат' });
   const [friends, setFriends] = useState(Array.isArray(profile.friends) ? profile.friends : []);
   const [myClans, setMyClans] = useState(Array.isArray(profile.clans) ? profile.clans : []);
@@ -141,7 +158,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   };
 
   const addUserToChat = async (targetUser) => {
-    if (!activeChat || activeChat.type !== 'clan') { setSearchMsg('Сначала откройте чат клана'); return; }
+    if (!activeChat || activeChat.type !== 'clan') { setSearchMsg('Сначала откройте свой чат'); return; }
     const targetRef = doc(db, 'users', targetUser.uid);
     const targetSnap = await getDoc(targetRef);
     if (targetSnap.exists()) {
@@ -337,8 +354,8 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
           ),
 
           showCreateClan && h('form', { onSubmit: createClan, className: 'bg-[#131318] border border-zinc-700 rounded-xl p-2.5 space-y-2' },
-            h('input', { type: 'text', placeholder: 'Название клана...', value: newClanName, onChange: e => setNewClanName(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded px-2.5 py-1 text-xs' }),
-            h('button', { type: 'submit', className: 'w-full bg-white text-black text-xs font-semibold py-1 rounded' }, 'Создать клан')
+            h('input', { type: 'text', placeholder: 'Название чата...', value: newClanName, onChange: e => setNewClanName(e.target.value), className: 'w-full bg-[#070709] border border-zinc-800 rounded px-2.5 py-1 text-xs' }),
+            h('button', { type: 'submit', className: 'w-full bg-white text-black text-xs font-semibold py-1 rounded' }, 'Создать чат')
           ),
 
           isAdmin && h('div', { className: 'bg-[#120d10] border border-red-500/30 rounded-xl overflow-hidden' },
@@ -357,23 +374,17 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
             )
           ),
 
-          h('div', { className: 'space-y-1' },
-            h('div', { className: 'text-[10px] uppercase text-zinc-500 font-bold px-1' }, 'Каналы ' + activeSrvObj.name),
-            ['общий-чат', 'поиск-тиммейтов', 'торговля'].map(ch => {
-              const r = (profile.server || 'holyworld') + '_' + ch;
-              return h('button', { key: r, onClick: () => setActiveChat({ type: 'server', title: '# ' + ch, room: r }), className: `w-full text-left px-3 py-1.5 rounded-lg text-xs ${activeChat?.room === r ? 'bg-zinc-800 text-white font-semibold' : 'text-zinc-400 hover:bg-zinc-900'}` }, '# ' + ch);
-            })
-          ),
+          
 
           h('div', { className: 'space-y-1 pt-2 border-t border-zinc-800/70' },
-            h('div', { className: 'text-[10px] uppercase text-zinc-500 font-bold px-1' }, 'Друзья и кланы'),
+            h('div', { className: 'text-[10px] uppercase text-zinc-500 font-bold px-1' }, 'Друзья и чаты'),
             friends.map(f => h('div', { key: f.uid, className: `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${activeChat?.room === f.room ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900'}` },
               h('button', { onClick: () => setActiveChat({ type: 'dm', title: f.nickname, room: f.room }), className: 'flex-1 text-left truncate' }, f.nickname),
               h('button', { onClick: () => startCallToRoom(f.room, f.nickname), className: 'p-1 rounded bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white' }, h(Phone, { size: 11 }))
             )),
             myClans.map(c => h('button', { key: c.id, onClick: () => setActiveChat({ type: 'clan', title: c.name, room: c.room }), className: `w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${activeChat?.room === c.room ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900'}` },
               h('span', { className: 'truncate' }, c.name),
-              h('span', { className: 'text-[9px] text-emerald-400' }, 'Клан')
+              h('span', { className: 'text-[9px] text-emerald-400' }, 'Чат')
             ))
           )
         ),
@@ -389,15 +400,110 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
       h('div', { className: 'flex-1 flex flex-col bg-[#070709]' },
         h('div', { className: 'h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-2' },
-            h('span', { className: 'font-semibold text-sm' }, activeChat ? activeChat.title : 'Выберите чат'),
+            h('button', {
+              type: 'button',
+              onClick: () => activeChat?.type === 'clan' && setShowChatSettings(!showChatSettings),
+              title: activeChat?.type === 'clan' ? 'Настройки чата и участники' : '',
+              className: `font-semibold text-sm flex items-center gap-1.5 ${activeChat?.type === 'clan' ? 'hover:text-sky-300 cursor-pointer underline decoration-zinc-700 underline-offset-4' : ''}`
+            }, activeChat ? activeChat.title : 'Выберите чат', activeChat?.type === 'clan' && h('span', { className: 'text-[10px] text-zinc-400' }, '⚙️')),
             isOwner && h('span', { className: 'text-[10px] bg-yellow-500/15 text-yellow-400 border border-yellow-500/40 px-2 py-0.5 rounded flex items-center gap-1' }, h(Crown, { size: 11 }), ' Владелец')
           ),
           h('div', { className: 'flex items-center gap-2' },
             activeChat && !inCall && !roomCall && h('button', { onClick: () => startCallToRoom(), className: 'flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Позвонить в чат'),
             activeChat && !inCall && roomCall && roomCall.hostUid !== authUser.uid && h('button', { onClick: () => answerCall(roomCall.hostPeerId), className: 'flex items-center gap-1.5 bg-emerald-500 animate-pulse text-black text-xs font-bold px-3 py-1.5 rounded-lg' }, h(Phone, { size: 13 }), ' Ответить (' + roomCall.hostName + ')'),
-            inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
+            showChatSettings && activeChat?.type === 'clan' && chatMeta && (() => {
+          const isChatCreator = chatMeta.ownerUid === authUser.uid || isOwner;
+          const chatAdmins = Array.isArray(chatMeta.admins) ? chatMeta.admins : [];
+          const canManageChat = isChatCreator || chatAdmins.includes(authUser.uid);
+          const toggleChatAdmin = async (targetUid) => {
+            const nextAdmins = chatAdmins.includes(targetUid) ? chatAdmins.filter(x => x !== targetUid) : [...chatAdmins, targetUid];
+            await setDoc(doc(db, 'clans', chatMeta.id), { admins: nextAdmins }, { merge: true });
+          };
+          const saveChatPrefs = async (patch) => {
+            await setDoc(doc(db, 'clans', chatMeta.id), patch, { merge: true });
+            if (patch.name) setActiveChat({ ...activeChat, title: patch.name });
+          };
+          return h('div', { className: 'bg-[#0c0c12] border-b border-zinc-800 px-6 py-4 space-y-3 text-xs' },
+            h('div', { className: 'flex items-center justify-between' },
+              h('span', { className: 'font-bold text-zinc-200 uppercase tracking-wider text-[11px]' }, 'Настройки чата и участники (' + chatMembersList.length + ')'),
+              h('button', { onClick: () => setShowChatSettings(false), className: 'text-zinc-400 hover:text-white text-xs' }, '✕ Закрыть')
+            ),
+            canManageChat && h('div', { className: 'flex flex-wrap items-center gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
+              h('input', { type: 'text', value: editChatTitle, onChange: e => setEditChatTitle(e.target.value), className: 'bg-[#101015] border border-zinc-700 rounded px-2.5 py-1 text-xs text-white' }),
+              h('button', { onClick: () => editChatTitle.trim() && saveChatPrefs({ name: editChatTitle.trim() }), className: 'bg-white text-black font-bold px-2.5 py-1 rounded text-[11px]' }, 'Переименовать'),
+              h('label', { className: 'flex items-center gap-1.5 text-[11px] text-zinc-300 ml-2 cursor-pointer' },
+                h('input', { type: 'checkbox', checked: Boolean(chatMeta.onlyAdminsWrite), onChange: e => saveChatPrefs({ onlyAdminsWrite: e.target.checked }) }),
+                'Пишут только админы'
+              )
+            ),
+            h('div', { className: 'flex flex-wrap gap-2 pt-1' },
+              chatMembersList.map(m => {
+                const isMemberCreator = m.uid === chatMeta.ownerUid;
+                const isMemberAdmin = chatAdmins.includes(m.uid);
+                return h('div', { key: m.uid, className: 'flex items-center gap-2 bg-[#111118] border border-zinc-800 rounded-xl px-2.5 py-1.5' },
+                  h('div', { onClick: () => inspectUserProfile(m.uid), className: 'flex items-center gap-2 cursor-pointer hover:opacity-80' },
+                    h(AnimatedAvatar, { profile: m, isOwner: m.isOwner, size: 28 }),
+                    h('span', { className: 'font-semibold text-zinc-200' }, m.nickname),
+                    (isMemberCreator || isMemberAdmin) && h('span', { className: 'text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40' }, isMemberCreator ? 'Создатель' : 'Админ')
+                  ),
+                  isChatCreator && !isMemberCreator && h('button', {
+                    onClick: () => toggleChatAdmin(m.uid),
+                    className: 'ml-1 text-[10px] px-2 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 text-amber-300 border border-zinc-700'
+                  }, isMemberAdmin ? 'Снять админа' : '+ Админ')
+                );
+              })
+            )
+          );
+        })(),
+
+        inCall && h('button', { onClick: () => endCall(), className: 'flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg' }, h(PhoneOff, { size: 13 }), callCountdown > 0 ? ' Сбросить (' + callCountdown + 'с)' : ' Сбросить')
           )
         ),
+
+        showChatSettings && activeChat?.type === 'clan' && chatMeta && (() => {
+          const isChatCreator = chatMeta.ownerUid === authUser.uid || isOwner;
+          const chatAdmins = Array.isArray(chatMeta.admins) ? chatMeta.admins : [];
+          const canManageChat = isChatCreator || chatAdmins.includes(authUser.uid);
+          const toggleChatAdmin = async (targetUid) => {
+            const nextAdmins = chatAdmins.includes(targetUid) ? chatAdmins.filter(x => x !== targetUid) : [...chatAdmins, targetUid];
+            await setDoc(doc(db, 'clans', chatMeta.id), { admins: nextAdmins }, { merge: true });
+          };
+          const saveChatPrefs = async (patch) => {
+            await setDoc(doc(db, 'clans', chatMeta.id), patch, { merge: true });
+            if (patch.name) setActiveChat({ ...activeChat, title: patch.name });
+          };
+          return h('div', { className: 'bg-[#0c0c12] border-b border-zinc-800 px-6 py-4 space-y-3 text-xs' },
+            h('div', { className: 'flex items-center justify-between' },
+              h('span', { className: 'font-bold text-zinc-200 uppercase tracking-wider text-[11px]' }, 'Настройки чата и участники (' + chatMembersList.length + ')'),
+              h('button', { onClick: () => setShowChatSettings(false), className: 'text-zinc-400 hover:text-white text-xs' }, '✕ Закрыть')
+            ),
+            canManageChat && h('div', { className: 'flex flex-wrap items-center gap-2 bg-[#070709] p-2.5 rounded-xl border border-zinc-800' },
+              h('input', { type: 'text', value: editChatTitle, onChange: e => setEditChatTitle(e.target.value), className: 'bg-[#101015] border border-zinc-700 rounded px-2.5 py-1 text-xs text-white' }),
+              h('button', { onClick: () => editChatTitle.trim() && saveChatPrefs({ name: editChatTitle.trim() }), className: 'bg-white text-black font-bold px-2.5 py-1 rounded text-[11px]' }, 'Переименовать'),
+              h('label', { className: 'flex items-center gap-1.5 text-[11px] text-zinc-300 ml-2 cursor-pointer' },
+                h('input', { type: 'checkbox', checked: Boolean(chatMeta.onlyAdminsWrite), onChange: e => saveChatPrefs({ onlyAdminsWrite: e.target.checked }) }),
+                'Пишут только админы'
+              )
+            ),
+            h('div', { className: 'flex flex-wrap gap-2 pt-1' },
+              chatMembersList.map(m => {
+                const isMemberCreator = m.uid === chatMeta.ownerUid;
+                const isMemberAdmin = chatAdmins.includes(m.uid);
+                return h('div', { key: m.uid, className: 'flex items-center gap-2 bg-[#111118] border border-zinc-800 rounded-xl px-2.5 py-1.5' },
+                  h('div', { onClick: () => inspectUserProfile(m.uid), className: 'flex items-center gap-2 cursor-pointer hover:opacity-80' },
+                    h(AnimatedAvatar, { profile: m, isOwner: m.isOwner, size: 28 }),
+                    h('span', { className: 'font-semibold text-zinc-200' }, m.nickname),
+                    (isMemberCreator || isMemberAdmin) && h('span', { className: 'text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40' }, isMemberCreator ? 'Создатель' : 'Админ')
+                  ),
+                  isChatCreator && !isMemberCreator && h('button', {
+                    onClick: () => toggleChatAdmin(m.uid),
+                    className: 'ml-1 text-[10px] px-2 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 text-amber-300 border border-zinc-700'
+                  }, isMemberAdmin ? 'Снять админа' : '+ Админ')
+                );
+              })
+            )
+          );
+        })(),
 
         inCall && h('div', { className: 'bg-[#0b0b0f] border-b border-zinc-800 px-6 py-3 flex items-center justify-between' },
           h('div', { className: 'flex items-center gap-4' },
@@ -465,10 +571,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
       )
     ),
 
-    !isDesktop && h('div', { className: 'bg-gradient-to-r from-sky-500/15 via-purple-500/20 to-sky-500/15 border-t border-purple-500/30 px-4 py-1.5 flex items-center justify-center gap-3 text-xs' },
-      h('span', { className: 'text-zinc-200' }, '✨ Разблокируйте больше возможностей для профиля, оверлей и визуалы —'),
-      h('a', { href: 'https://github.com/trexomania8/BlockLink/releases/download/v1.0.0/BlockLink-Setup-0.0.0.exe', className: 'bg-white text-black font-bold px-3 py-0.5 rounded-lg text-[11px]' }, 'Скачать клиент')
-    ),
+    
     h('div', { className: 'h-6 bg-[#040406] border-t border-zinc-900 flex items-center justify-center text-[10px] text-zinc-600' }, 'BlockLink — независимое приложение сообщества.')
     );
 }

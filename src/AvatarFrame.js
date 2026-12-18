@@ -110,7 +110,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     ),
 
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '20s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' },
-      h('defs', null, h('linearGradient', { id: 'uroEngrave', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, h('stop', { offset: '0%', stopColor: '#ffffff' }), h('stop', { offset: '50%', stopColor: '#e4e4e7' }), h('stop', { offset: '100%', stopColor: '#71717a' }))),
+      h('defs', null, h('linearGradient', { id: 'uroEngrave', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, h('stop', { offset: '0%', stopColor: '#ffffff' }), h('stop', { offset: '55%', stopColor: '#d4d4d8' }), h('stop', { offset: '100%', stopColor: '#71717a' }))),
       h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#09090b', strokeWidth: 11.5 }),
       h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: 'url(#uroEngrave)', strokeWidth: 9 }),
       h('circle', { cx: 60, cy: 60, r: 45.2, fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.6 2.2' }),
@@ -167,7 +167,6 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
-      h('circle', { cx: 24, cy: 52, r: 3.5, fill: '#93c5fd', opacity: 0.35 }), h('circle', { cx: 31, cy: 76, r: 4.8, fill: '#60a5fa', opacity: 0.3 }),
       h('line', { x1: 36, y1: 99, x2: 36, y2: 113, stroke: '#bae6fd', strokeWidth: 0.9 }),
       h('polygon', { points: '36,112 31.5,119 36,127 40.5,119', fill: '#38bdf8', style: { animation: 'crystalTwinkle 2.1s infinite' } }),
       h('line', { x1: 60, y1: 105, x2: 60, y2: 118, stroke: '#ddd6fe', strokeWidth: 0.9 }),
@@ -175,7 +174,6 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
       h('line', { x1: 86, y1: 94, x2: 86, y2: 109, stroke: '#bae6fd', strokeWidth: 0.9 }),
       h('polygon', { points: '86,108 82,114.5 86,121 90,114.5', fill: '#60a5fa', style: { animation: 'crystalTwinkle 2.4s infinite 1.0s' } })
     ),
-
     frame === 'cute_dragon' && h('svg', { viewBox: '0 0 120 120', style: { animation: 'dragonFloat 3s ease-in-out infinite' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' },
       h('defs', null, h('linearGradient', { id: 'rubyDragon', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, h('stop', { offset: '0%', stopColor: '#f87171' }), h('stop', { offset: '50%', stopColor: '#dc2626' }), h('stop', { offset: '100%', stopColor: '#7f1d1d' }))),
       h('path', { d: 'M 14 54 C 1 38, 1 64, 13 67 C 8 60, 10 55, 14 54 Z', fill: '#b91c1c', stroke: '#09090b', strokeWidth: 1 }),
@@ -187,9 +185,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
         h('path', { d: 'M -12 0 C -12 -8, 4 -9, 13 -3 C 16 -1, 15 5, 10 6 L -8 6 C -12 5, -13 2, -12 0 Z', fill: '#b91c1c', stroke: '#09090b', strokeWidth: 1.2 }),
         h('polygon', { points: '-8,-6 -13,-15 -3,-7', fill: '#fde047' }), h('polygon', { points: '1,-6 -2,-15 6,-6', fill: '#fde047' }),
         h('circle', { cx: 3, cy: -1, r: 2.3, fill: '#09090b' }), h('circle', { cx: 3.7, cy: -1.7, r: 0.9, fill: '#ffffff' }),
-        h('circle', { cx: 11.5, cy: 1.2, r: 1, fill: '#09090b' }),
-        h('circle', { cx: 14, cy: 2, r: 2.2, fill: '#f97316', style: { animation: 'dragonSnort 2.4s infinite' } }),
-        h('circle', { cx: 15, cy: 3, r: 3.2, fill: '#fca5a5', opacity: 0.7, style: { animation: 'dragonSnort 2.4s infinite 0.25s' } })
+        h('circle', { cx: 11.5, cy: 1.2, r: 1, fill: '#09090b' })
       )
     )
   );
