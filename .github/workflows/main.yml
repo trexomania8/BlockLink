@@ -94,8 +94,12 @@ jobs:
       - run: npm install
       - run: npm run build
       - uses: actions/configure-pages@v4
-      - uses: actions/upload-pages-artifact@v4
+      - name: Package GitHub Pages artifact
+        run: tar -cvf artifact.tar -C dist .
+      - uses: actions/upload-artifact@v4
         with:
-          path: './dist'
+          name: github-pages
+          path: artifact.tar
+          retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
