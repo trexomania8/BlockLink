@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https:https://fabricmc.net'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
