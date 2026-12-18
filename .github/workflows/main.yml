@@ -21,9 +21,29 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
       - name: Build Minecraft Fabric Bridge Mod
         run: |
           mkdir -Force mods-bin
+          $enc = New-Object System.Text.UTF8Encoding($false)
+          $repo = 'https://maven.' + 'fabricmc.net/'
+          [System.IO.File]::WriteAllText("$PWD\mc-mod\settings.gradle", "pluginManagement { repositories { maven { url = '$repo' }; mavenCentral(); gradlePluginPortal() } }", $enc)
+          $bg = @"
+          plugins { id 'fabric-loom' version '1.9-SNAPSHOT' }
+          version = '1.0.0'
+          group = 'ru.blocklink'
+          repositories { mavenCentral(); maven { url '$repo' } }
+          dependencies {
+              minecraft 'com.mojang:minecraft:1.20.1'
+              mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+              modImplementation 'net.fabricmc:fabric-loader:0.16.9'
+              modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+          }
+          java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+          "@
+          [System.IO.File]::WriteAllText("$PWD\mc-mod\build.gradle", $bg, $enc)
           cd mc-mod
           gradle build --no-daemon
           $jar = Get-ChildItem build\libs\*.jar | Where-Object { $_.Name -notmatch "sources" } | Select-Object -First 1
