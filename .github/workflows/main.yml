@@ -1,4 +1,4 @@
-﻿name: Build and Deploy BlockLink
+name: Build and Deploy BlockLink
 on:
   push:
     branches: [ main ]
@@ -25,7 +25,8 @@ jobs:
         run: |
           mkdir -Force mods-bin
           cd mc-mod
-          gradle build --no-daemon
+          gradle wrapper --gradle-version 8.10.2
+          .\gradlew build --no-daemon
           $jar = Get-ChildItem build\libs\*.jar | Where-Object { $_.Name -notmatch "sources" } | Select-Object -First 1
           if ($jar) {
             Copy-Item $jar.FullName -Destination "..\mods-bin\BlockLinkBridge-universal.jar" -Force
