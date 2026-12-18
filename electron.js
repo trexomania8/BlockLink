@@ -87,7 +87,7 @@ function createWindow() {
     }
   });
 
-  mainWin.loadURL('https:https://github.io');
+  mainWin.loadURL('https://trexomania8.github.io/BlockLink/');
 }
 
 app.whenReady().then(() => {
