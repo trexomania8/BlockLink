@@ -19,7 +19,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     const tick = () => {
       setWavePhase(p => p + 0.09);
       setSmoothVol(prev => {
-        const target = voiceLevel > 0.006 ? Math.min(1, Math.sqrt(voiceLevel) * 2.3) : 0;
+        const noiseGate = 0.14; const target = voiceLevel > noiseGate ? Math.min(1, (voiceLevel - noiseGate) / 0.42) : 0;
         const speed = target > prev ? 0.32 : 0.07;
         const next = prev + (target - prev) * speed;
         return next < 0.005 ? 0 : next;
@@ -218,6 +218,7 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
 
