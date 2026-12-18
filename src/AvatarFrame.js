@@ -19,7 +19,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) 
     const tick = () => {
       setWavePhase(p => p + 0.09);
       setSmoothVol(prev => {
-        const noiseGate = 0.14; const target = voiceLevel > noiseGate ? Math.min(1, (voiceLevel - noiseGate) / 0.42) : 0;
+        const target = voiceLevel > 0.018 ? Math.min(1, (voiceLevel - 0.018) / 0.22) : 0;
         const speed = target > prev ? 0.32 : 0.07;
         const next = prev + (target - prev) * speed;
         return next < 0.005 ? 0 : next;
@@ -196,16 +196,20 @@ export function useVoiceLevel(stream, active) {
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
+      analyser.fftSize = 256;
       src = ctx.createMediaStreamSource(stream);
       src.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
+      const data = new Uint8Array(analyser.fftSize);
 
       const tick = () => {
-        analyser.getByteFrequencyData(data);
-        const voiceBins = data.slice(0, 8);
-        const avg = voiceBins.reduce((a, b) => a + b, 0) / voiceBins.length;
-        setLevel(Math.min(1, (avg / 255) * 2.8));
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        setLevel(rms);
         raf = requestAnimationFrame(tick);
       };
       tick();
@@ -218,12 +222,3 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
-
-
-
-
-
-
-
-
-
