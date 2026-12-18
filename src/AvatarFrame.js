@@ -12,6 +12,21 @@ export const AVATAR_FRAMES = [
 ];
 
 export function AnimatedAvatar({ profile, isOwner, size = 76, voiceLevel = 0 }) {
+  const [smoothVol, setSmoothVol] = React.useState(0);
+  React.useEffect(() => {
+    let raf;
+    const tick = () => {
+      setSmoothVol(prev => {
+        const target = voiceLevel > 0.025 ? Math.min(1, voiceLevel * 2.2) : 0;
+        const speed = target > prev ? 0.28 : 0.08;
+        const next = prev + (target - prev) * speed;
+        return next < 0.004 ? 0 : next;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [voiceLevel]);
   const frame = profile?.avatarFrame || 'none';
   const zoom = profile?.avatarZoom || 1;
   const tilt = profile?.avatarTilt || 0;
@@ -172,5 +187,6 @@ export function useVoiceLevel(stream, active) {
 
   return level;
 }
+
 
 
