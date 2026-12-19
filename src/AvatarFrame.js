@@ -165,18 +165,26 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      h('g', { transform: 'translate(50, 12) rotate(-14)' },
-        h('path', { d: 'M -17 -1.5 C -12 -6.5, -6 -10.5, 0 -10.5 C 4 -10.5, 8 -9.5, 11.2 -8.4 C 12 -7.2, 10.8 -5.4, 8.6 -5.4 C 3.5 -5.4, 0 -4.8, -4.5 -3.2 C -8.5 -1.8, -12.5 0.5, -16 2.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
-        h('path', { d: 'M -7.5 -6.2 C -5.5 -9.2, -1.5 -9.2, 0.5 -6.5', fill: 'none', stroke: '#09090b', strokeWidth: 1.2, strokeLinecap: 'round' }),
-        h('path', { d: 'M -15 2.5 C -10 7.5, -2 10, 10.5 8.5 C 11.5 7.4, 10.5 5.6, 8.5 5.6 C 2 5.8, -4 4.5, -11 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
-        h('path', { d: 'M -10 -2.5 L -7 -4.5 M 2 -6.5 L 5 -7.5 M -6 4 L -3 6 M 1 5 L 4 6.8', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
-        h('polygon', { points: '8.2,-5.6 9.6,-1.4 6.2,-5.2', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
-        h('polygon', { points: '5.0,-5.3 6.2,-1.6 3.3,-4.9', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
-        h('polygon', { points: '8.0,5.8 9.4,1.6 6.2,5.4', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
-        h('ellipse', { cx: -3.5, cy: -6.2, rx: 2.2, ry: 1.3, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85 }),
-        h('line', { x1: -3.5, y1: -7.3, x2: -3.5, y2: -5.1, stroke: '#09090b', strokeWidth: 1.0 }),
-        h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeLinecap: 'round' }),
-        h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.7, strokeLinecap: 'round' })
+      h('g', { transform: 'translate(52, 13) rotate(14) scale(1.38)' },
+        // Мощная массивная верхняя челюсть с выраженным уступом морды и носом
+        h('path', { d: 'M -15 -2.5 C -11 -7.5, -6.5 -10.8, -1.5 -10.5 C 2.5 -10.2, 5.5 -8.5, 9.5 -6.2 C 11.5 -5.0, 12.2 -3.0, 10.6 -1.8 C 8.5 -0.6, 5.0 -2.2, 1.0 -2.8 C -4.0 -3.5, -9.0 -1.5, -14.5 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.5, strokeLinejoin: 'round' }),
+        // Выпуклый надбровный ободок (щиток) сверху над глазом как на картинке
+        h('path', { d: 'M -7.8 -7.8 C -6.5 -12.6, -0.5 -12.8, 1.6 -8.2 C 0.2 -9.4, -5.8 -9.4, -7.8 -7.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.55, strokeLinejoin: 'round' }),
+        // Глубокая тёмная глазница, крупный выразительный глаз и вертикальный зрачок
+        h('ellipse', { cx: -3.2, cy: -7.6, rx: 3.3, ry: 2.2, fill: '#09090b' }),
+        h('ellipse', { cx: -3.1, cy: -7.5, rx: 2.5, ry: 1.55, fill: '#ffffff' }),
+        h('ellipse', { cx: -2.9, cy: -7.5, rx: 0.75, ry: 1.5, fill: '#09090b' }),
+        h('circle', { cx: -3.9, cy: -8.0, r: 0.45, fill: '#ffffff' }),
+        // Ноздря и гравюрные складки морды
+        h('circle', { cx: 8.4, cy: -4.6, r: 0.75, fill: '#09090b' }),
+        h('path', { d: 'M 2.5 -7.2 L 5.2 -5.8 M -10.5 -3.5 L -7.8 -5.2', stroke: '#09090b', strokeWidth: 0.9, strokeLinecap: 'round' }),
+        // Массивная выгнутая нижняя челюсть, обхватывающая хвост снизу
+        h('path', { d: 'M -14 1.8 C -9.5 7.5, -2.5 10.5, 6.5 9.2 C 8.2 8.8, 8.6 7.0, 7.0 6.2 C 1.5 5.8, -4.5 4.2, -10.5 0.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.45, strokeLinejoin: 'round' }),
+        h('path', { d: 'M -7.5 4.5 L -4.2 6.8 M -2.0 6.2 L 1.2 7.8', stroke: '#09090b', strokeWidth: 0.85, strokeLinecap: 'round' }),
+        // Крупный изогнутый верхний клык поверх чешуйчатого хвоста
+        h('path', { d: 'M 9.6 -2.2 Q 11.2 2.4, 8.4 5.4 Q 7.8 1.5, 6.6 -2.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.15, strokeLinejoin: 'round' }),
+        // Крупный нижний клык, впивающийся в хвост снизу вверх
+        h('path', { d: 'M 6.8 6.4 Q 7.8 2.8, 5.6 0.6 Q 5.2 3.2, 4.2 6.0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.1, strokeLinejoin: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
