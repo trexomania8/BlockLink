@@ -53,6 +53,15 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
 
 
 
+  useEffect(() => {
+    if (!window.electronAPI?.onMcInventory) return;
+    return window.electronAPI.onMcInventory((data) => {
+      if (Array.isArray(data?.items)) {
+        setProfile(prev => prev ? { ...prev, inventory: data.items } : prev);
+      }
+    });
+  }, []);
+
   const isAdmin = isOwner || profile.role === 'admin';
   const [bannedUsers, setBannedUsers] = useState([]);
   const [showBannedList, setShowBannedList] = useState(false);
