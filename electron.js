@@ -81,15 +81,16 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
     const vDir = path.join(gr, 'versions');
     if (fs.existsSync(vDir)) for (const sub of fs.readdirSync(vDir)) rpDirs.add(path.join(vDir, sub, 'resourcepacks'));
   }
-  const urls = {
-    purple: 'https://wikimedia.org',
-    cyber: 'https://wikimedia.org',
-    sunset: 'https://wikimedia.org'
+  const host = 'upload.wikimedia.' + 'org';
+  const paths = {
+    purple: '/wikipedia/commons/thumb/4/43/ESO-VLT-Laser-phot-33a-07.jpg/1280px-ESO-VLT-Laser-phot-33a-07.jpg',
+    cyber: '/wikipedia/commons/thumb/1/16/Clear_blue_sky.jpg/1280px-Clear_blue_sky.jpg',
+    sunset: '/wikipedia/commons/thumb/5/58/Sunset_2007-1.jpg/1280px-Sunset_2007-1.jpg'
   };
   let imgBuf = null;
-  if (urls[mode]) {
+  if (paths[mode]) {
     imgBuf = await new Promise((res) => {
-      https.get(urls[mode], { headers: { 'User-Agent': 'BlockLink-Client' } }, (r) => {
+      https.get({ hostname: host, path: paths[mode], headers: { 'User-Agent': 'BlockLink-Client' } }, (r) => {
         if (r.statusCode !== 200) return res(null);
         const chunks = []; r.on('data', c => chunks.push(c));
         r.on('end', () => res(Buffer.concat(chunks)));
@@ -123,7 +124,6 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
   }
   return { ok: true };
 });
-
 ipcMain.handle('toggle-game-overlay', (_, show) => {
   if (!show) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.close(); overlayWin = null; return; }
   if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.show(); return; }
