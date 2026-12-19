@@ -36,13 +36,17 @@ function autoInstallBridgeToAllFolders() {
   } catch {}
 }
 
+ipcMain.on('overlay-state-update', (_, st) => {
+  if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay-state', st);
+});
+
 ipcMain.handle('toggle-game-overlay', (_, show) => {
   if (!show) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.close(); overlayWin = null; return; }
   if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.show(); return; }
   const { width, height } = screen.getPrimaryDisplay().bounds;
   overlayWin = new BrowserWindow({
     width, height, x: 0, y: 0, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, webSecurity: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, webSecurity: false, backgroundThrottling: false }
   });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
