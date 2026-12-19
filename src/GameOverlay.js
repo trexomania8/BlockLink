@@ -18,43 +18,78 @@ const CROSSHAIRS = [
   { id: 'ring', name: 'Градиент-кольцо' }
 ];
 
+const WIKI_HOST = 'https://upload.wikimedia.' + 'org/wikipedia/commons/thumb';
+const SKY_PHOTOS = {
+  purple: WIKI_HOST + '/4/43/ESO-VLT-Laser-phot-33a-07.jpg/1280px-ESO-VLT-Laser-phot-33a-07.jpg',
+  cyber: WIKI_HOST + '/1/16/Clear_blue_sky.jpg/1280px-Clear_blue_sky.jpg',
+  sunset: WIKI_HOST + '/5/58/Sunset_2007-1.jpg/1280px-Sunset_2007-1.jpg'
+};
+
+function PhotorealisticSkyOverlay({ mode }) {
+  const url = SKY_PHOTOS[mode];
+  if (!url) return null;
+  const mask = 'linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.75) 32%, rgba(0,0,0,0) 58%)';
+  return h(React.Fragment, null,
+    mode === 'purple' && h('div', { className: 'fixed inset-0 bg-[#050412]/42 z-20 pointer-events-none' }),
+    h('div', {
+      style: {
+        backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center top',
+        WebkitMaskImage: mask, maskImage: mask,
+        opacity: mode === 'purple' ? 0.82 : 0.58,
+        mixBlendMode: mode === 'purple' ? 'screen' : 'lighten'
+      },
+      className: 'fixed inset-0 w-full h-full z-30 pointer-events-none transition-opacity duration-500'
+    })
+  );
+}
+
 function HitSparksPhysicsCanvas({ burstKey }) {
   const cvsRef = React.useRef(null);
   const particlesRef = React.useRef([]);
+  const emittersRef = React.useRef([]);
 
   useEffect(() => {
     if (!burstKey) return;
-    const cx = window.innerWidth / 2 - 2;
-    const cy = window.innerHeight / 2;
-    const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#a855f7', '#c084fc'];
-    for (let i = 0; i < 45; i++) {
-      particlesRef.current.push({
-        x: cx + (Math.random() - 0.5) * 4, y: cy + (Math.random() - 0.5) * 4,
-        px: cx, py: cy,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: -0.6 - Math.random() * 1.4,
-        r: 2.3 + Math.random() * 2.4, life: 1.0, decay: 0.0065 + Math.random() * 0.004,
-        color: colors[i % colors.length]
-      });
-    }
+    emittersRef.current.push({ endTime: performance.now() + 350 });
   }, [burstKey]);
 
   useEffect(() => {
     const cvs = cvsRef.current; if (!cvs) return;
     const ctx = cvs.getContext('2d'); let raf;
-    const render = () => {
+    const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#a855f7', '#c084fc'];
+    const render = (now) => {
       if (cvs.width !== window.innerWidth || cvs.height !== window.innerHeight) { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
       ctx.clearRect(0, 0, cvs.width, cvs.height);
+      const cx = cvs.width / 2 - 2, cy = cvs.height / 2;
+      for (let e = emittersRef.current.length - 1; e >= 0; e--) {
+        if (now > emittersRef.current[e].endTime) { emittersRef.current.splice(e, 1); continue; }
+        for (let k = 0; k < 2; k++) {
+          const ang = -Math.PI * 0.82 + Math.random() * Math.PI * 0.64;
+          const spd = 2.6 + Math.random() * 4.8;
+          particlesRef.current.push({
+            x: cx + (Math.random() - 0.5) * 4, y: cy + (Math.random() - 0.5) * 4,
+            px: cx, py: cy,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.9,
+            g: 0.22 + Math.random() * 0.14,
+            drag: 0.972 + Math.random() * 0.018,
+            seed: Math.random() * 100,
+            r: 2.0 + Math.random() * 1.8,
+            life: 1.0, decay: 0.0072 + Math.random() * 0.004,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
       const list = particlesRef.current;
       if (list.length > 0) {
         ctx.globalCompositeOperation = 'lighter';
         for (let i = list.length - 1; i >= 0; i--) {
           const p = list[i]; p.px = p.x; p.py = p.y;
-          p.vx *= 0.992; p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+          p.vx = p.vx * p.drag + Math.sin(now * 0.015 + p.seed) * 0.13;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
           if (p.life <= 0 || p.y > cvs.height - 4) { list.splice(i, 1); continue; }
-          ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.2));
-          ctx.lineWidth = Math.max(0.9, p.r * p.life); ctx.lineCap = 'round';
-          ctx.shadowColor = p.color; ctx.shadowBlur = 12;
+          ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.15));
+          ctx.lineWidth = Math.max(0.8, p.r * p.life); ctx.lineCap = 'round';
+          ctx.shadowColor = p.color; ctx.shadowBlur = 10;
           ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
         }
         ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
