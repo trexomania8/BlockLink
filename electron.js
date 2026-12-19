@@ -65,6 +65,56 @@ ipcMain.handle('open-mod-folder', () => {
   if (fs.existsSync(modDir)) shell.openPath(modDir);
 });
 
+ipcMain.handle('set-minecraft-sky', async (_, mode) => {
+  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const rpDirs = [path.join(appData, '.minecraft', 'resourcepacks'), path.join(appData, '.tlauncher', 'legacy', 'Minecraft', 'game', 'resourcepacks')];
+  const urls = {
+    purple: 'https://wikimedia.org',
+    cyber: 'https://wikimedia.org',
+    sunset: 'https://wikimedia.org'
+  };
+  const emptyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  for (const rpRoot of rpDirs) {
+    try {
+      if (!fs.existsSync(path.dirname(rpRoot))) continue;
+      const packDir = path.join(rpRoot, 'BlockLink_Sky');
+      if (mode === 'none') { if (fs.existsSync(packDir)) fs.rmSync(packDir, { recursive: true, force: true }); continue; }
+      const ofDir = path.join(packDir, 'assets', 'minecraft', 'optifine', 'sky', 'world0');
+      const fsbDir = path.join(packDir, 'assets', 'fabricskyboxes', 'sky');
+      const envDir = path.join(packDir, 'assets', 'minecraft', 'textures', 'environment');
+      fs.mkdirSync(ofDir, { recursive: true }); fs.mkdirSync(fsbDir, { recursive: true }); fs.mkdirSync(envDir, { recursive: true });
+      fs.writeFileSync(path.join(packDir, 'pack.mcmeta'), '{"pack":{"pack_format":34,"description":"BlockLink 3D Skybox"}}');
+      fs.writeFileSync(path.join(ofDir, 'sky1.properties'), 'source=./sky1.png\nblend=replace\nfade=false\n');
+      fs.writeFileSync(path.join(fsbDir, 'overworld.json'), '{"schemaVersion":2,"type":"single-sprite-square-textured","texture":"fabricskyboxes:sky/sky1.png","blend":{"type":"replace"},"properties":{"fade":{"alwaysOn":true}}}');
+      if (mode === 'purple') fs.writeFileSync(path.join(envDir, 'sun.png'), emptyPng);
+      const imgUrl = urls[mode];
+      if (imgUrl) {
+        await new Promise((res) => {
+          https.get(imgUrl, { headers: { 'User-Agent': 'BlockLink-Client' } }, (r) => {
+            if (r.statusCode !== 200) return res();
+            const chunks = []; r.on('data', c => chunks.push(c));
+            r.on('end', () => {
+              const buf = Buffer.concat(chunks);
+              fs.writeFileSync(path.join(ofDir, 'sky1.png'), buf);
+              fs.writeFileSync(path.join(fsbDir, 'sky1.png'), buf);
+              res();
+            });
+          }).on('error', () => res());
+        });
+      }
+      const optFile = path.join(path.dirname(rpRoot), 'options.txt');
+      if (fs.existsSync(optFile)) {
+        let opt = fs.readFileSync(optFile, 'utf8');
+        if (!opt.includes('file/BlockLink_Sky')) {
+          opt = opt.replace(/resourcePacks:\[(.*?)\]/, (_, inner) => `resourcePacks:[${inner ? inner + ',' : ''}"file/BlockLink_Sky"]`);
+          fs.writeFileSync(optFile, opt);
+        }
+      }
+    } catch {}
+  }
+  return { ok: true };
+});
+
 ipcMain.handle('toggle-game-overlay', (_, show) => {
   if (!show) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.close(); overlayWin = null; return; }
   if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.show(); return; }
