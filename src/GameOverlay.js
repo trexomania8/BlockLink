@@ -60,7 +60,7 @@ function HitSparksPhysicsCanvas({ burstKey }) {
     const render = (now) => {
       if (cvs.width !== window.innerWidth || cvs.height !== window.innerHeight) { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
       ctx.clearRect(0, 0, cvs.width, cvs.height);
-      const cx = cvs.width / 2 - 2, cy = cvs.height / 2;
+      const cx = cvs.width / 2, cy = cvs.height / 2;
       for (let e = emittersRef.current.length - 1; e >= 0; e--) {
         if (now > emittersRef.current[e].endTime) { emittersRef.current.splice(e, 1); continue; }
         for (let k = 0; k < 2; k++) {
