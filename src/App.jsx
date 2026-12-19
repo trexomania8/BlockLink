@@ -11,70 +11,44 @@ function MandatoryUpdateGate() {
   const [progress, setProgress] = useState(-1);
 
   useEffect(() => {
-    const isElectron = Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:';
-    if (!isElectron) return;
-
-    const getCurrentAsset = () => {
-      const s = Array.from(document.querySelectorAll('script[src]')).map(el => el.getAttribute('src') || '').find(src => src.includes('index-'));
-      const m = s && s.match(/index-[A-Za-z0-9_-]+\.js/);
-      return m ? m[0] : '';
-    };
-
+    if (!window.electronAPI?.checkUpdate) return;
     const runCheck = async () => {
       try {
-
-        if (window.electronAPI?.checkUpdate) {
-          const res = await window.electronAPI.checkUpdate();
-          if (res && res.updateAvailable && res.mode === 'exe') { setUpd(res); return; }
-        }
-        const liveUrl = 'https://trexomania8.' + 'github.io/BlockLink/?t=' + Date.now();
-        const html = await fetch(liveUrl, { cache: 'no-store' }).then(r => r.text());
-        const m = html.match(/index-[A-Za-z0-9_-]+\.js/);
-        const remoteAsset = m ? m[0] : '';
-        const localAsset = getCurrentAsset();
-        if (remoteAsset && localAsset && remoteAsset !== localAsset) {
-          setUpd({ updateAvailable: true, mode: 'hot', sha: remoteAsset });
-        }
+        const res = await window.electronAPI.checkUpdate();
+        if (res && res.updateAvailable && res.url) setUpd(res);
       } catch {}
     };
-
-    runCheck();
-    const timer = setInterval(runCheck, 15000);
+    const t0 = setTimeout(runCheck, 4000);
+    const timer = setInterval(runCheck, 30000);
     const unsubProg = window.electronAPI?.onUpdateProgress?.(pct => setProgress(pct));
-    return () => { clearInterval(timer); if (typeof unsubProg === 'function') unsubProg(); };
+    return () => { clearTimeout(t0); clearInterval(timer); if (typeof unsubProg === 'function') unsubProg(); };
   }, []);
 
   if (!upd) return null;
 
-  const startUpdate = async () => {
-    setProgress(25);
-    if (upd.mode === 'hot') {
-      setTimeout(() => setProgress(80), 400);
-      setTimeout(async () => {
-        setProgress(100);
-        if (window.electronAPI?.applyHotUpdate) await window.electronAPI.applyHotUpdate(upd.sha);
-        window.location.href = 'https://trexomania8.' + 'github.io/BlockLink/?v=' + Date.now();
-      }, 1000);
-    } else if (upd.url && window.electronAPI?.installUpdate) {
-      window.electronAPI.installUpdate(upd.url, upd.exeId);
-    }
+  const startUpdate = () => {
+    setProgress(5);
+    window.electronAPI?.installUpdate?.(upd.url, upd.exeId);
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div className="w-full max-w-sm bg-[#0E0E13] border border-purple-500/50 rounded-2xl p-6 text-center shadow-2xl">
-        <div className="text-2xl mb-2">🚀</div>
-        <h2 className="text-base font-bold text-white mb-1.5">Обновите приложение BlockLink</h2>
-        <p className="text-xs text-zinc-400 mb-5">Вышел новый патч. Продолжить работу можно только после обновления.</p>
+    <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none">
+      <div className="relative w-full max-w-sm bg-[#0E0E13] border border-emerald-500/50 rounded-2xl p-6 text-center shadow-2xl">
+        {progress < 0 && (
+          <button type="button" onClick={() => setUpd(null)} className="absolute top-3 right-3 text-zinc-500 hover:text-white text-xs px-2 py-1">✕</button>
+        )}
+        <div className="text-2xl mb-2">✅</div>
+        <h2 className="text-base font-bold text-white mb-1">Доступно обновление #{upd.runNumber || ''}</h2>
+        <p className="text-xs text-zinc-400 mb-5">Новая сборка успешно прошла проверку на GitHub.</p>
         {progress >= 0 ? (
           <div className="space-y-2">
             <div className="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-              <div style={{ width: `${progress}%` }} className="h-full bg-gradient-to-r from-sky-400 to-purple-500 transition-all duration-300" />
+              <div style={{ width: `${progress}%` }} className="h-full bg-gradient-to-r from-emerald-400 to-sky-500 transition-all duration-300" />
             </div>
-            <div className="text-[11px] text-purple-300 font-semibold">{progress < 100 ? `Подождите, идёт загрузка: ${progress}%` : 'Готово! Перезагружаем...'}</div>
+            <div className="text-[11px] text-emerald-300 font-semibold">{progress < 100 ? `Загрузка обновления: ${progress}%` : 'Установка и перезапуск...'}</div>
           </div>
         ) : (
-          <button type="button" onClick={startUpdate} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-white font-bold text-xs">Обновить приложение</button>
+          <button type="button" onClick={startUpdate} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-600 text-white font-bold text-xs">Обновить приложение</button>
         )}
       </div>
     </div>
