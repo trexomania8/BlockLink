@@ -18,51 +18,53 @@ const CROSSHAIRS = [
   { id: 'ring', name: 'Градиент-кольцо' }
 ];
 
-function PhotorealisticSkyCanvas({ mode }) {
+function HitSparksPhysicsCanvas({ burstKey }) {
   const cvsRef = React.useRef(null);
+  const particlesRef = React.useRef([]);
+
+  useEffect(() => {
+    if (!burstKey) return;
+    const cx = window.innerWidth / 2 - 1;
+    const cy = window.innerHeight / 2 + 1;
+    const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#a855f7', '#c084fc'];
+    for (let i = 0; i < 42; i++) {
+      const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84 + (Math.random() - 0.5) * 0.6;
+      const spd = 2.4 + Math.random() * 6.8;
+      particlesRef.current.push({
+        x: cx + (Math.random() - 0.5) * 6, y: cy + (Math.random() - 0.5) * 6,
+        px: cx, py: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
+        r: 2.4 + Math.random() * 2.6, life: 1.0, decay: 0.015 + Math.random() * 0.012,
+        color: colors[i % colors.length]
+      });
+    }
+  }, [burstKey]);
+
   useEffect(() => {
     const cvs = cvsRef.current; if (!cvs) return;
-    const ctx = cvs.getContext('2d');
-    const W = 1280, H = 720;
-    ctx.clearRect(0, 0, W, H);
-    if (mode === 'purple') {
-      ctx.fillStyle = 'rgba(5, 4, 16, 0.52)';
-      ctx.fillRect(0, 0, W, H);
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.68);
-      skyGrad.addColorStop(0, 'rgba(9, 6, 28, 0.92)');
-      skyGrad.addColorStop(0.55, 'rgba(24, 14, 58, 0.68)');
-      skyGrad.addColorStop(1, 'rgba(5, 4, 16, 0)');
-      ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H * 0.68);
-      ctx.save(); ctx.translate(W * 0.52, H * 0.24); ctx.rotate(-0.34); ctx.globalCompositeOperation = 'screen';
-      const mwCore = ctx.createRadialGradient(0, 0, 15, 0, 0, 520);
-      mwCore.addColorStop(0, 'rgba(233, 213, 255, 0.42)');
-      mwCore.addColorStop(0.28, 'rgba(168, 85, 247, 0.34)');
-      mwCore.addColorStop(0.6, 'rgba(79, 70, 229, 0.22)');
-      mwCore.addColorStop(1, 'rgba(15, 10, 40, 0)');
-      ctx.fillStyle = mwCore; ctx.scale(1.8, 0.42); ctx.beginPath(); ctx.arc(0, 0, 520, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.save(); ctx.translate(W * 0.52, H * 0.24); ctx.rotate(-0.34);
-      const dustRift = ctx.createLinearGradient(-450, 0, 450, 0);
-      dustRift.addColorStop(0, 'rgba(4, 3, 12, 0)'); dustRift.addColorStop(0.5, 'rgba(4, 3, 12, 0.55)'); dustRift.addColorStop(1, 'rgba(4, 3, 12, 0)');
-      ctx.fillStyle = dustRift; ctx.fillRect(-450, -14, 900, 28);
-      ctx.restore();
-      for (let i = 0; i < 360; i++) {
-        const sx = ((i * 7919) % W); const sy = ((i * 6271) % Math.round(H * 0.56));
-        const fade = 1 - sy / (H * 0.56); const r = (i % 9 === 0) ? 1.6 : (i % 3 === 0 ? 1.0 : 0.65);
-        ctx.fillStyle = i % 5 === 0 ? `rgba(216, 180, 254, ${0.85 * fade})` : `rgba(255, 255, 255, ${0.9 * fade})`;
-        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    const ctx = cvs.getContext('2d'); let raf;
+    const render = () => {
+      if (cvs.width !== window.innerWidth || cvs.height !== window.innerHeight) { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      const list = particlesRef.current;
+      if (list.length > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = list.length - 1; i >= 0; i--) {
+          const p = list[i]; p.px = p.x; p.py = p.y;
+          p.vx *= 0.985; p.vy += 0.34; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+          if (p.life <= 0) { list.splice(i, 1); continue; }
+          ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, p.life);
+          ctx.lineWidth = p.r * p.life; ctx.lineCap = 'round';
+          ctx.shadowColor = p.color; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+        }
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       }
-    } else if (mode === 'cyber') {
-      const g = ctx.createLinearGradient(0, 0, 0, H * 0.65);
-      g.addColorStop(0, 'rgba(2, 132, 199, 0.45)'); g.addColorStop(0.65, 'rgba(56, 189, 248, 0.38)'); g.addColorStop(1, 'rgba(125, 211, 252, 0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.65);
-    } else if (mode === 'sunset') {
-      const g = ctx.createLinearGradient(0, 0, 0, H * 0.68);
-      g.addColorStop(0, 'rgba(49, 16, 66, 0.42)'); g.addColorStop(0.45, 'rgba(190, 24, 93, 0.38)'); g.addColorStop(0.8, 'rgba(249, 115, 22, 0.45)'); g.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.68);
-    }
-  }, [mode]);
-  return h('canvas', { ref: cvsRef, width: 1280, height: 720, className: 'fixed inset-0 w-full h-full z-30 pointer-events-none' });
+      raf = requestAnimationFrame(render);
+    };
+    raf = requestAnimationFrame(render); return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return h('canvas', { ref: cvsRef, className: 'fixed inset-0 w-full h-full z-40 pointer-events-none' });
 }
 function SmoothVoiceWave60FPS({ inCall, voiceLevel }) {
   const cvsRef = React.useRef(null);
@@ -100,7 +102,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [opacity, setOpacity] = useState(0.94);
   const [skyTint, setSkyTint] = useState('none');
   const [crosshair, setCrosshair] = useState('cross');
-  const [hitSparks, setHitSparks] = useState([]);
+  const [burstKey, setBurstKey] = useState(0);
   const [trailEnabled, setTrailEnabled] = useState(true);
   const [trailDots, setTrailDots] = useState([]);
   const [mcItems, setMcItems] = useState([]);
@@ -116,10 +118,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       if (Array.isArray(data?.items)) { setMcItems(data.items); window.__lastMcInvTs = Date.now(); }
       if (typeof data?.hitId === 'number') {
         if (lastHitRef.current !== null && data.hitId > lastHitRef.current) {
-          const id = Date.now() + Math.random();
-          const angles = Array.from({ length: 12 }, (_, k) => k * 30);
-          setHitSparks(prev => [...prev.slice(-14), { id, angles }]);
-          setTimeout(() => setHitSparks(prev => prev.filter(s => s.id !== id)), 450);
+          setBurstKey(Date.now() + Math.random());
         }
         lastHitRef.current = data.hitId;
       }
@@ -145,7 +144,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
         100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
       }
     `),
-    skyTint !== 'none' && inGameActive && h(PhotorealisticSkyCanvas, { mode: skyTint }),
+    
     trailEnabled && !inGameActive && trailDots.map((d, idx) => h('div', {
       key: d.id,
       style: { left: d.x - 4 + 'px', top: d.y - 4 + 'px', opacity: (idx + 1) / trailDots.length * 0.7, transform: `scale(${(idx + 1) / trailDots.length})` },
@@ -160,16 +159,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
         h('div', { className: 'absolute h-[42px] w-[3px] bg-gradient-to-b from-sky-400 via-indigo-400 to-purple-500' })
       ),
       crosshair === 'ring' && h('div', { className: 'w-9 h-9 rounded-full border-[3px] border-purple-400 shadow-[0_0_12px_#a855f7]' }),
-      hitSparks.map(burst => burst.angles.map(deg => {
-        const rad = (deg * Math.PI) / 180;
-        const dx = Math.round(Math.cos(rad) * 32) + 'px';
-        const dy = Math.round(Math.sin(rad) * 32) + 'px';
-        return h('div', {
-          key: burst.id + '_' + deg,
-          style: { '--dx': dx, '--dy': dy, animation: 'sparkBurst 0.45s ease-out forwards' },
-          className: 'absolute w-2 h-2 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-400 to-purple-500 shadow-[0_0_10px_#818cf8]'
-        });
-      }))
+      h(HitSparksPhysicsCanvas, { burstKey })
     ),
     h('div', {
       onMouseEnter: () => window.electronAPI?.setOverlayInteractive?.(true),
@@ -224,7 +214,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
           h('div', { className: 'grid grid-cols-2 gap-1' },
             SKY_TINTS.map(st => h('button', {
               key: st.id,
-              onClick: () => setSkyTint(st.id),
+              onClick: () => { setSkyTint(st.id); window.electronAPI?.setMinecraftSky?.(st.id); },
               className: `px-2 py-1 rounded text-[10px] border ${skyTint === st.id ? 'bg-purple-600/30 border-purple-400 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400'}`
             }, st.name))
           )
