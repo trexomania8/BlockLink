@@ -412,7 +412,7 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
         ),
 
         h('div', { className: 'p-3 bg-[#08080B] border-t border-zinc-800/80 flex items-center justify-between' },
-          h('div', { onClick: () => setViewedProfile(null), className: 'flex items-center gap-2 cursor-pointer truncate' },
+          h('div', { onClick: () => setViewedProfile(null), className: 'flex items-center gap-3.5 pl-1 cursor-pointer min-w-0' },
             h(AnimatedAvatar, { profile, isOwner, size: 32, voiceLevel }),
             h('span', { className: 'text-xs font-bold truncate' }, profile.nickname)
           ),

@@ -98,7 +98,7 @@ function RealisticMoltenChain3D() {
     };
     raf = requestAnimationFrame(render); return () => cancelAnimationFrame(raf);
   }, []);
-  return h('canvas', { ref: canvasRef, width: 240, height: 300, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+64px)] z-20 pointer-events-none' });
+  return h('canvas', { ref: canvasRef, width: 240, height: 300, style: { inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none' });
 }
 function RealisticLightning3D() {
   const cvsRef = useRef(null);
@@ -133,11 +133,12 @@ function RealisticLightning3D() {
     };
     raf = requestAnimationFrame(render); return () => cancelAnimationFrame(raf);
   }, []);
-  return h('canvas', { ref: cvsRef, width: 240, height: 240, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none' });
+  return h('canvas', { ref: cvsRef, width: 240, height: 240, style: { inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none' });
 }
 
 export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) {
   const frame = profile?.avatarFrame || 'none';
+  const pad = Math.round(size * 0.22);
   const waveScale = voiceLevel > 0.03 ? 1 + Math.min(0.28, voiceLevel * 1.4) : 1;
 
   return h('div', { style: { width: size + 'px', height: size + 'px' }, className: 'relative flex items-center justify-center select-none shrink-0' },
@@ -154,7 +155,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     h('div', { className: 'relative z-10 w-full h-full rounded-full overflow-hidden bg-[#141419] border-2 border-zinc-700/90 flex items-center justify-center shadow-lg' },
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
-    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
+    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s', inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
       // Идеальный круг (r = 49): хвост заходит глубоко внутрь пасти до самой глотки
       h('path', { d: 'M 43 14.5 A 49 49 0 1 0 58 11.1', fill: 'none', stroke: '#09090b', strokeWidth: 11.8, strokeLinecap: 'butt' }),
       h('path', { d: 'M 43 14.5 A 49 49 0 1 0 58 11.1', fill: 'none', stroke: '#ffffff', strokeWidth: 8.8, strokeLinecap: 'butt' }),
@@ -190,7 +191,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D),
-    frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
+    frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', style: { inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
       h('line', { x1: 36, y1: 99, x2: 36, y2: 113, stroke: '#bae6fd', strokeWidth: 0.9 }),
