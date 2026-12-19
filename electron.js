@@ -105,14 +105,15 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
       if (mode === 'none') { if (fs.existsSync(packDir)) fs.rmSync(packDir, { recursive: true, force: true }); continue; }
       const ofDir = path.join(packDir, 'assets', 'minecraft', 'optifine', 'sky', 'world0');
       const fsbDir = path.join(packDir, 'assets', 'fabricskyboxes', 'sky');
+      const nuitDir = path.join(packDir, 'assets', 'nuit', 'sky');
       const envDir = path.join(packDir, 'assets', 'minecraft', 'textures', 'environment');
-      fs.mkdirSync(ofDir, { recursive: true }); fs.mkdirSync(fsbDir, { recursive: true }); fs.mkdirSync(envDir, { recursive: true });
-      fs.writeFileSync(path.join(packDir, 'pack.mcmeta'), '{"pack":{"pack_format":34,"description":"BlockLink 3D Skybox"}}');
+      fs.mkdirSync(ofDir, { recursive: true }); fs.mkdirSync(fsbDir, { recursive: true }); fs.mkdirSync(nuitDir, { recursive: true }); fs.mkdirSync(nuitDir, { recursive: true }); fs.mkdirSync(envDir, { recursive: true });
+      fs.writeFileSync(path.join(packDir, 'pack.mcmeta'), '{"pack":{"pack_format":46,"description":"BlockLink 3D Skybox"}}');
       fs.writeFileSync(path.join(ofDir, 'sky1.properties'), 'source=./sky1.png\nblend=replace\nfade=false\n');
       fs.writeFileSync(path.join(fsbDir, 'overworld.json'), '{"schemaVersion":2,"type":"single-sprite-square-textured","texture":"fabricskyboxes:sky/sky1.png","blend":{"type":"replace"},"properties":{"fade":{"alwaysOn":true}}}');
       fs.writeFileSync(path.join(envDir, 'clouds.png'), emptyPng);
       if (mode === 'purple') fs.writeFileSync(path.join(envDir, 'sun.png'), emptyPng);
-      if (imgBuf) { fs.writeFileSync(path.join(ofDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(fsbDir, 'sky1.png'), imgBuf); }
+      if (imgBuf) { fs.writeFileSync(path.join(ofDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(fsbDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(nuitDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(nuitDir, 'sky1.png'), imgBuf); }
       const optFile = path.join(path.dirname(rpRoot), 'options.txt');
       if (fs.existsSync(optFile)) {
         let opt = fs.readFileSync(optFile, 'utf8');
@@ -127,19 +128,19 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
 });
 ipcMain.handle('toggle-game-overlay', (_, show) => {
   if (!show) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.close(); overlayWin = null; return; }
-  if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.show(); return; }
+  if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.show(); overlayWin.setAlwaysOnTop(true, 'screen-saver'); overlayWin.moveTop(); return; }
   const { width, height } = screen.getPrimaryDisplay().bounds;
   overlayWin = new BrowserWindow({
-    width, height, x: 0, y: 0, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false,
+    width, height, x: 0, y: 0, focusable: false, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, webSecurity: false, backgroundThrottling: false }
   });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   const pinTimer = setInterval(() => {
-    if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setAlwaysOnTop(true, 'screen-saver');
+    if (overlayWin && !overlayWin.isDestroyed()) { overlayWin.setAlwaysOnTop(true, 'screen-saver'); overlayWin.moveTop(); }
     else clearInterval(pinTimer);
-  }, 1500);
+  }, 400);
   overlayWin.webContents.on('did-finish-load', () => { if (lastOverlayState && overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay-state', lastOverlayState); });
   overlayWin.loadFile(path.join(__dirname, 'dist', 'index.html'), { hash: 'overlay-hud' });
 });
@@ -275,13 +276,20 @@ watcherProc.stdout.on('data', (buf) => {
     if (overlayWin && !overlayWin.isDestroyed()) {
       const ob = overlayWin.getBounds();
       const overHud = (cx >= ob.x && cx <= ob.x + 520 && cy >= ob.y + ob.height * 0.12 && cy <= ob.y + ob.height * 0.94);
-      overlayWin.setIgnoreMouseEvents(!overHud, { forward: true });
+      if (global.__lastOverHud !== overHud) {
+        global.__lastOverHud = overHud;
+        overlayWin.setIgnoreMouseEvents(!overHud, { forward: true });
+      }
     }
     if (overlayWin && !overlayWin.isDestroyed() && w >= 400 && hgt >= 300) {
-      const dip = screen.screenToDipRect(overlayWin, { x, y, width: w, height: hgt });
-      const b = overlayWin.getBounds();
-      if (Math.abs(b.x - dip.x) > 1 || Math.abs(b.y - dip.y) > 1 || Math.abs(b.width - dip.width) > 1 || Math.abs(b.height - dip.height) > 1) {
-        overlayWin.setBounds(dip);
+      const disp = screen.getPrimaryDisplay().bounds;
+      const ob = overlayWin.getBounds();
+      if (ob.x !== disp.x || ob.y !== disp.y || ob.width !== disp.width || ob.height !== disp.height) overlayWin.setBounds(disp);
+      const isFullscreen = (y <= 2 && Math.abs(hgt - disp.height * screen.getPrimaryDisplay().scaleFactor) < 20);
+      const yOff = isFullscreen ? 0 : 11;
+      if (global.__lastYOff !== yOff) {
+        global.__lastYOff = yOff;
+        overlayWin.webContents.send('mc-inventory', { crosshairYOffset: yOff });
       }
     }
     if (inGame !== lastCursorInGame) {
