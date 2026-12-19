@@ -144,13 +144,11 @@ ipcMain.handle('toggle-game-overlay', (_, show) => {
 });
 
 ipcMain.handle('check-app-update', async () => {
-  return { updateAvailable: false };
-});
-  const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
+  return new Promise((resolve) => {
+    const apiHost = 'api.' + 'github.com';
     const exeFile = path.join(app.getPath('userData'), 'installed_exe_id.txt');
     const savedExe = fs.existsSync(exeFile) ? fs.readFileSync(exeFile, 'utf8').trim() : '';
-    const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
-    https.get({ hostname: apiHost, path: '/repos/trexomania8/BlockLink/releases/tags/v1.0.0', headers: { 'User-Agent': 'BlockLink-Client' } }, (res) => {
+    https.get({ hostname: apiHost, path: '/repos/trexomania8/BlockLink/releases/tags/v1.0.0?t=' + Date.now(), headers: { 'User-Agent': 'BlockLink-Client', 'Cache-Control': 'no-cache' } }, (res) => {
       let data = ''; res.on('data', c => { data += c; });
       res.on('end', () => {
         try {
@@ -161,22 +159,11 @@ ipcMain.handle('check-app-update', async () => {
             else if (savedExe !== curExeId) { return resolve({ updateAvailable: true, mode: 'exe', url: asset.browser_download_url, exeId: curExeId }); }
           }
         } catch {}
-        https.get({ hostname: apiHost, path: '/repos/trexomania8/BlockLink/commits/main', headers: { 'User-Agent': 'BlockLink-Client' } }, (res2) => {
-          let d2 = ''; res2.on('data', c => { d2 += c; });
-          res2.on('end', () => {
-            try {
-              const latestSha = JSON.parse(d2).sha || '';
-              if (!savedSha && latestSha) { fs.writeFileSync(shaFile, latestSha); return resolve({ updateAvailable: false }); }
-              if (latestSha && savedSha && latestSha !== savedSha) return resolve({ updateAvailable: true, mode: 'hot', sha: latestSha });
-            } catch {}
-            resolve({ updateAvailable: false });
-          });
-        }).on('error', () => resolve({ updateAvailable: false }));
+        resolve({ updateAvailable: false });
       });
     }).on('error', () => resolve({ updateAvailable: false }));
   });
 });
-
 ipcMain.handle('apply-hot-update', async (_, sha) => {
   try {
     if (sha) fs.writeFileSync(path.join(app.getPath('userData'), 'installed_sha.txt'), sha);
