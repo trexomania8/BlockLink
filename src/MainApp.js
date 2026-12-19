@@ -50,6 +50,11 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [showInviteCallModal, setShowInviteCallModal] = useState(false);
   const [incomingInvite, setIncomingInvite] = useState(null);
 
+  useEffect(() => {
+    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
+  }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
+
   const isAdmin = isOwner || profile.role === 'admin';
   const [bannedUsers, setBannedUsers] = useState([]);
   const [showBannedList, setShowBannedList] = useState(false);

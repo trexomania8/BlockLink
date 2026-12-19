@@ -46,10 +46,19 @@ function MandatoryUpdateGate() {
   );
 }
 
+function ExternalOverlayApp() {
+  const [st, setSt] = useState({ voiceLevel: 0, inCall: false, muted: false, friendName: 'Игрок', profile: { nickname: 'Игрок', avatarFrame: 'uroboros' }, isOwner: false });
+  useEffect(() => {
+    if (!window.electronAPI?.onOverlayState) return;
+    return window.electronAPI.onOverlayState((d) => setSt(prev => ({ ...prev, ...d })));
+  }, []);
+  return <GameOverlay visible={true} onClose={() => window.close()} profile={st.profile} isOwner={st.isOwner} voiceLevel={st.voiceLevel} inCall={st.inCall} muted={st.muted} friendName={st.friendName} />;
+}
+
 export default function App() {
   if (typeof window !== 'undefined' && window.location.hash === '#overlay-hud') {
     document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
-    return <GameOverlay visible={true} onClose={() => window.close()} profile={{ nickname: 'Игрок', avatarFrame: 'uroboros' }} isOwner={false} voiceLevel={0} inCall={false} muted={false} />;
+    return <ExternalOverlayApp />;
   }
   const [authUser, setAuthUser] = useState(null);
   const [profile, setProfile] = useState(null);
