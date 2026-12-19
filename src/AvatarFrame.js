@@ -155,45 +155,37 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
-      // Гравюрное тело змеи (утолщается снизу/по бокам и сужается к хвосту справа)
-      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#09090b', strokeWidth: 13.5, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#ffffff', strokeWidth: 10.2, strokeLinecap: 'butt' }),
-      // Тёмная штриховка внутреннего брюшного края (woodcut shadow)
-      h('path', { d: 'M 45 21 C 23 27, 15 51, 20 74 C 25 96, 46 106, 67 103 C 89 99, 103 80, 100 56 C 98 36, 83 24, 64 22', fill: 'none', stroke: '#09090b', strokeWidth: 3.2, strokeDasharray: '1.2 1.8' }),
-      // Мелкая гравюрная перекрёстная чешуя по всей дуге тела
-      ...Array.from({ length: 64 }, (_, i) => {
-        const t = i / 64;
-        const deg = 258 - t * 320;
+      // Идеальный круг тела змеи (r = 49), единой линией заходящий прямо в пасть без заплаток
+      h('path', { d: 'M 47 12.8 A 49 49 0 1 0 56 11.2', fill: 'none', stroke: '#09090b', strokeWidth: 11.8, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 47 12.8 A 49 49 0 1 0 56 11.2', fill: 'none', stroke: '#ffffff', strokeWidth: 8.8, strokeLinecap: 'butt' }),
+      // Гравюрная тень по внутреннему брюшному контуру идеального круга
+      h('path', { d: 'M 48 16.5 A 45.2 45.2 0 1 0 56 15', fill: 'none', stroke: '#09090b', strokeWidth: 2.3, strokeDasharray: '1.3 1.8' }),
+      // Равномерная гравюрная чешуя по всей окружности до самой глотки
+      ...Array.from({ length: 62 }, (_, i) => {
+        const deg = 256 - (i / 62) * 348;
         const rad = (deg * Math.PI) / 180;
-        const r = 48.5 - t * 1.8;
-        const x = 60 + Math.cos(rad) * r; const y = 62 + Math.sin(rad) * r;
-        const sc = 1.15 - t * 0.42;
-        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90}) scale(${sc.toFixed(2)})`, d: 'M -3.5 0 L 0 -3.2 L 3.5 0 L 0 3.2 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.95 });
+        const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
+        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      // Единый плавный хвост без потери толщины, заходящий глубоко в пасть под клыки
-      h('path', { d: 'M 88 29 C 76 18, 62 15, 47 16', fill: 'none', stroke: '#09090b', strokeWidth: 10.6, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 88 29 C 76 18, 62 15, 47 16', fill: 'none', stroke: '#ffffff', strokeWidth: 7.6, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 86 27 C 75 18, 62 15, 48 16', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.6 1.8' }),
-      h('path', { d: 'M 87 30 C 75 20, 62 17, 48 18', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeDasharray: '1.4 1.8' }),
-      // Анатомическая гравюрная голова гадюки с узкой пастью (не перекрывает аватарку)
-      h('g', { transform: 'translate(51, 15.5) rotate(-36) scale(1.12)' },
-        // Верхняя челюсть и надбровная дуга
-        h('path', { d: 'M -13 2 C -10 -5, -2 -7.5, 6.5 -4.5 C 7.5 -3.5, 6.5 -2, 4.5 -2.2 C 0 -3.2, -5 -2, -9 2.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
-        // Нижняя челюсть (узкое раскрытие пасти)
-        h('path', { d: 'M -12 3.5 C -8 9.5, -1 10, 5.5 6 C 6.2 5, 5.2 3.8, 3.8 4.2 C 0 5.5, -5 5, -9 2.8 Z', fill: '#f4f4f5', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
-        // Тёмная глотка внутри пасти (скрывает срез хвоста)
-        h('path', { d: 'M 4.5 -2.2 L -8.5 2.5 L 4 4.3 Z', fill: '#09090b' }),
-        // Гравюрная штриховка на морде и подбородке
-        h('path', { d: 'M -8 -2 L -5 -4 M -4 -3 L -1 -5 M -7 5.5 L -4 7.5', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
-        // Два тонких изогнутых клыка, впившихся в хвост
-        h('path', { d: 'M 4.2 -2.6 Q 4.8 0.2 3.5 1.6', fill: 'none', stroke: '#ffffff', strokeWidth: 1.1, strokeLinecap: 'round' }),
-        h('path', { d: 'M 1.6 -2.4 Q 2.1 0.1 1.0 1.4', fill: 'none', stroke: '#ffffff', strokeWidth: 0.95, strokeLinecap: 'round' }),
-        // Тонкий изящный раздвоенный язык вдоль внутреннего контура
-        h('path', { d: 'M 3.5 4.2 C 7.5 6.2, 7.5 10, 10.5 12.5 M 9.5 11.2 L 12.2 11.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeLinecap: 'round' }),
-        h('path', { d: 'M 3.5 4.2 C 7.5 6.2, 7.5 10, 10.5 12.5 M 9.5 11.2 L 12.2 11.8', fill: 'none', stroke: '#ffffff', strokeWidth: 0.7, strokeLinecap: 'round' }),
-        // Узкий вертикальный змеиный глаз
-        h('ellipse', { cx: -3.2, cy: -3.4, rx: 2.0, ry: 1.15, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8 }),
-        h('line', { x1: -3.2, y1: -4.4, x2: -3.2, y2: -2.4, stroke: '#09090b', strokeWidth: 0.95 })
+      // Злая распахнутая на максимум пасть (верхняя и нижняя челюсти откинуты на одинаковый угол)
+      h('g', { transform: 'translate(50, 12) rotate(-14)' },
+        // Глубокая чёрная глотка, поглощающая хвост
+        h('polygon', { points: '-8,0 10,-9 10,9', fill: '#09090b' }),
+        // Верхняя челюсть (резко вверх)
+        h('path', { d: 'M -13 0 C -9 -6.5, 0 -9.5, 10.5 -8.5 C 11.5 -7.5, 10.5 -5.8, 8.5 -5.8 C 2 -6, -4 -4.5, -9 0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
+        // Нижняя челюсть (симметрично резко вниз под тем же углом)
+        h('path', { d: 'M -13 0 C -9 6.5, 0 9.5, 10.5 8.5 C 11.5 7.5, 10.5 5.8, 8.5 5.8 C 2 6, -4 4.5, -9 0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
+        // Гравюрная штриховка на обеих челюстях
+        h('path', { d: 'M -6 -3.5 L -3 -5.5 M -2 -4.5 L 1 -6.5 M -6 3.5 L -3 5.5 M -2 4.5 L 1 6.5', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
+        // Верхние и нижние клыки, впившиеся в тело
+        h('polygon', { points: '8.2,-6.0 9.6,-1.6 6.4,-5.6', fill: '#ffffff' }),
+        h('polygon', { points: '5.2,-5.6 6.4,-1.8 3.6,-5.2', fill: '#ffffff' }),
+        h('polygon', { points: '8.2,6.0 9.6,1.6 6.4,5.6', fill: '#ffffff' }),
+        // Змеиный глаз и длинный раздвоенный язык
+        h('ellipse', { cx: -3.2, cy: -4.2, rx: 2.0, ry: 1.15, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8 }),
+        h('line', { x1: -3.2, y1: -5.2, x2: -3.2, y2: -3.2, stroke: '#09090b', strokeWidth: 0.95 }),
+        h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.7, strokeLinecap: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D),
