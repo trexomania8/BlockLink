@@ -165,26 +165,22 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      h('g', { transform: 'translate(52, 13) rotate(14) scale(1.38)' },
-        // Мощная массивная верхняя челюсть с выраженным уступом морды и носом
-        h('path', { d: 'M -15 -2.5 C -11 -7.5, -6.5 -10.8, -1.5 -10.5 C 2.5 -10.2, 5.5 -8.5, 9.5 -6.2 C 11.5 -5.0, 12.2 -3.0, 10.6 -1.8 C 8.5 -0.6, 5.0 -2.2, 1.0 -2.8 C -4.0 -3.5, -9.0 -1.5, -14.5 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.5, strokeLinejoin: 'round' }),
-        // Выпуклый надбровный ободок (щиток) сверху над глазом как на картинке
-        h('path', { d: 'M -7.8 -7.8 C -6.5 -12.6, -0.5 -12.8, 1.6 -8.2 C 0.2 -9.4, -5.8 -9.4, -7.8 -7.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.55, strokeLinejoin: 'round' }),
-        // Глубокая тёмная глазница, крупный выразительный глаз и вертикальный зрачок
-        h('ellipse', { cx: -3.2, cy: -7.6, rx: 3.3, ry: 2.2, fill: '#09090b' }),
-        h('ellipse', { cx: -3.1, cy: -7.5, rx: 2.5, ry: 1.55, fill: '#ffffff' }),
-        h('ellipse', { cx: -2.9, cy: -7.5, rx: 0.75, ry: 1.5, fill: '#09090b' }),
-        h('circle', { cx: -3.9, cy: -8.0, r: 0.45, fill: '#ffffff' }),
-        // Ноздря и гравюрные складки морды
-        h('circle', { cx: 8.4, cy: -4.6, r: 0.75, fill: '#09090b' }),
-        h('path', { d: 'M 2.5 -7.2 L 5.2 -5.8 M -10.5 -3.5 L -7.8 -5.2', stroke: '#09090b', strokeWidth: 0.9, strokeLinecap: 'round' }),
-        // Массивная выгнутая нижняя челюсть, обхватывающая хвост снизу
-        h('path', { d: 'M -14 1.8 C -9.5 7.5, -2.5 10.5, 6.5 9.2 C 8.2 8.8, 8.6 7.0, 7.0 6.2 C 1.5 5.8, -4.5 4.2, -10.5 0.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.45, strokeLinejoin: 'round' }),
-        h('path', { d: 'M -7.5 4.5 L -4.2 6.8 M -2.0 6.2 L 1.2 7.8', stroke: '#09090b', strokeWidth: 0.85, strokeLinecap: 'round' }),
-        // Крупный изогнутый верхний клык поверх чешуйчатого хвоста
-        h('path', { d: 'M 9.6 -2.2 Q 11.2 2.4, 8.4 5.4 Q 7.8 1.5, 6.6 -2.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.15, strokeLinejoin: 'round' }),
-        // Крупный нижний клык, впивающийся в хвост снизу вверх
-        h('path', { d: 'M 6.8 6.4 Q 7.8 2.8, 5.6 0.6 Q 5.2 3.2, 4.2 6.0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.1, strokeLinejoin: 'round' })
+      h('g', { transform: 'translate(56, 11) scale(1.12)' },
+        // Изящная, хищно вытянутая верхняя челюсть (раскрыта вверх до y = -10.5)
+        h('path', { d: 'M -15 -2.2 C -11 -6.2, -6.5 -8.8, -1.5 -8.8 C 3.0 -8.8, 7.2 -9.8, 10.8 -10.5 C 11.6 -9.6, 10.8 -8.0, 8.8 -7.6 C 4.2 -6.8, -0.5 -5.8, -5.0 -3.8 C -8.5 -2.2, -11.5 -0.8, -14.8 0.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
+        // Выпуклый надбровный ободок (щиток) сверху над глазом
+        h('path', { d: 'M -7.6 -7.4 C -6.4 -12.0, -0.4 -12.0, 1.4 -7.6 C -0.4 -8.8, -5.8 -8.8, -7.6 -7.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        // Глаз с вертикальным зрачком чётко под выпуклым ободком
+        h('ellipse', { cx: -3.1, cy: -6.8, rx: 2.5, ry: 1.5, fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
+        h('ellipse', { cx: -3.0, cy: -6.8, rx: 0.6, ry: 1.4, fill: '#09090b' }),
+        // Широко раскрытая вниз изящная нижняя челюсть (до y = +10.5, полный размах пасти = 21px)
+        h('path', { d: 'M -14.5 1.8 C -9.5 6.5, -2.0 9.6, 9.8 10.5 C 10.6 9.6, 9.8 8.0, 7.8 7.8 C 2.2 7.2, -4.2 5.2, -10.8 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
+        // Гравюрная штриховка скул
+        h('path', { d: 'M -10.2 -3.2 L -7.6 -4.8 M 3.0 -7.6 L 5.6 -8.4 M -6.0 4.6 L -3.2 6.2', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
+        // Узкий длинный верхний клык = 4/7 от 21px (12px: от y = -8.2 до y = +3.8)
+        h('path', { d: 'M 9.6 -8.2 Q 10.6 -2.2, 8.6 3.8 Q 8.1 -2.2, 7.6 -7.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.9, strokeLinejoin: 'round' }),
+        // Узкий нижний клык = 2/7 от 21px (6px: от y = +8.2 до y = +2.2)
+        h('path', { d: 'M 8.6 8.2 Q 9.2 5.0, 7.6 2.2 Q 7.2 5.0, 6.8 7.9 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
