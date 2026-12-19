@@ -55,7 +55,7 @@ jobs:
       - name: Package Windows EXE
         run: |
           $encP = New-Object System.Text.UTF8Encoding($false)
-          $pCode = "const { contextBridge, ipcRenderer } = require('electron'); contextBridge.exposeInMainWorld('electronAPI', { onMcInventory: (cb) => { const l = (_, d) => cb(d); ipcRenderer.on('mc-inventory', l); return () => ipcRenderer.removeListener('mc-inventory', l); } });"
+          $pCode = "const { contextBridge, ipcRenderer } = require('electron'); contextBridge.exposeInMainWorld('electronAPI', { onMcInventory: (cb) => { const l = (_, d) => cb(d); ipcRenderer.on('mc-inventory', l); return () => ipcRenderer.removeListener('mc-inventory', l); }, toggleGameOverlay: (s) => ipcRenderer.invoke('toggle-game-overlay', s), checkUpdate: () => ipcRenderer.invoke('check-app-update'), applyHotUpdate: (s) => ipcRenderer.invoke('apply-hot-update', s), installUpdate: (u) => ipcRenderer.invoke('download-and-install-update', u), onUpdateProgress: (cb) => { const l = (_, p) => cb(p); ipcRenderer.on('update-progress', l); return () => ipcRenderer.removeListener('update-progress', l); } });";
           [System.IO.File]::WriteAllText("$PWD\preload.cjs", $pCode, $encP)
           npm install -D electron electron-builder
           node --input-type=commonjs -e '
