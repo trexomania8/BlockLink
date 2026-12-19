@@ -156,7 +156,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     h('div', { className: 'relative z-10 w-full h-full rounded-full overflow-hidden bg-[#141419] border-2 border-zinc-700/90 flex items-center justify-center shadow-lg' },
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
-    frame === 'uroboros' && h('img', { src: uroborosImg, alt: '', style: { left: -(pad * 1.65) + 'px', top: -(pad * 2.05) + 'px', width: 'calc(100% + ' + (pad * 3.3) + 'px)', height: 'calc(100% + ' + (pad * 3.3) + 'px)', maxWidth: 'none' }, className: 'absolute z-20 pointer-events-none object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' }),
+    frame === 'uroboros' && h('img', { src: uroborosImg, alt: '', style: { left: -(pad * 1.45) + 'px', top: -(pad * 1.55) + 'px', width: 'calc(100% + ' + (pad * 2.9) + 'px)', height: 'calc(100% + ' + (pad * 2.9) + 'px)', maxWidth: 'none' }, className: 'absolute z-30 pointer-events-none object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' }),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', style: { inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
