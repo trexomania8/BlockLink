@@ -68,12 +68,34 @@ ipcMain.handle('open-mod-folder', () => {
 
 ipcMain.handle('set-minecraft-sky', async (_, mode) => {
   const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  const rpDirs = [path.join(appData, '.minecraft', 'resourcepacks'), path.join(appData, '.tlauncher', 'legacy', 'Minecraft', 'game', 'resourcepacks')];
+  const gameRoots = new Set([path.join(appData, '.minecraft'), path.join(appData, '.tlauncher', 'legacy', 'Minecraft', 'game')]);
+  const tlProps = path.join(appData, '.tlauncher', 'tlauncher-2.0.properties');
+  if (fs.existsSync(tlProps)) {
+    const m = fs.readFileSync(tlProps, 'utf8').match(/minecraft\.gamedir=(.+)/);
+    if (m && m[1]) gameRoots.add(m[1].trim().replace(/\\:/g, ':').replace(/\\\\/g, '\\'));
+  }
+  const rpDirs = new Set();
+  for (const gr of gameRoots) {
+    if (!fs.existsSync(gr)) continue;
+    rpDirs.add(path.join(gr, 'resourcepacks'));
+    const vDir = path.join(gr, 'versions');
+    if (fs.existsSync(vDir)) for (const sub of fs.readdirSync(vDir)) rpDirs.add(path.join(vDir, sub, 'resourcepacks'));
+  }
   const urls = {
     purple: 'https://wikimedia.org',
     cyber: 'https://wikimedia.org',
     sunset: 'https://wikimedia.org'
   };
+  let imgBuf = null;
+  if (urls[mode]) {
+    imgBuf = await new Promise((res) => {
+      https.get(urls[mode], { headers: { 'User-Agent': 'BlockLink-Client' } }, (r) => {
+        if (r.statusCode !== 200) return res(null);
+        const chunks = []; r.on('data', c => chunks.push(c));
+        r.on('end', () => res(Buffer.concat(chunks)));
+      }).on('error', () => res(null));
+    });
+  }
   const emptyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   for (const rpRoot of rpDirs) {
     try {
@@ -88,21 +110,7 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
       fs.writeFileSync(path.join(ofDir, 'sky1.properties'), 'source=./sky1.png\nblend=replace\nfade=false\n');
       fs.writeFileSync(path.join(fsbDir, 'overworld.json'), '{"schemaVersion":2,"type":"single-sprite-square-textured","texture":"fabricskyboxes:sky/sky1.png","blend":{"type":"replace"},"properties":{"fade":{"alwaysOn":true}}}');
       if (mode === 'purple') fs.writeFileSync(path.join(envDir, 'sun.png'), emptyPng);
-      const imgUrl = urls[mode];
-      if (imgUrl) {
-        await new Promise((res) => {
-          https.get(imgUrl, { headers: { 'User-Agent': 'BlockLink-Client' } }, (r) => {
-            if (r.statusCode !== 200) return res();
-            const chunks = []; r.on('data', c => chunks.push(c));
-            r.on('end', () => {
-              const buf = Buffer.concat(chunks);
-              fs.writeFileSync(path.join(ofDir, 'sky1.png'), buf);
-              fs.writeFileSync(path.join(fsbDir, 'sky1.png'), buf);
-              res();
-            });
-          }).on('error', () => res());
-        });
-      }
+      if (imgBuf) { fs.writeFileSync(path.join(ofDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(fsbDir, 'sky1.png'), imgBuf); }
       const optFile = path.join(path.dirname(rpRoot), 'options.txt');
       if (fs.existsSync(optFile)) {
         let opt = fs.readFileSync(optFile, 'utf8');
@@ -136,11 +144,8 @@ ipcMain.handle('toggle-game-overlay', (_, show) => {
 });
 
 ipcMain.handle('check-app-update', async () => {
-  return new Promise((resolve) => {
-    const apiHost = 'api.' + 'github.com';
-    mainWin.webContents.on('did-fail-load', () => {
-    mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
-  });
+  return { updateAvailable: false };
+});
   const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
     const exeFile = path.join(app.getPath('userData'), 'installed_exe_id.txt');
     const savedExe = fs.existsSync(exeFile) ? fs.readFileSync(exeFile, 'utf8').trim() : '';
