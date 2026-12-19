@@ -1,3 +1,4 @@
+import uroborosImg from './uroboros.png';
 import React, { useState, useEffect, useRef } from 'react';
 import { PixelPlayerHead } from './config.js';
 
@@ -155,38 +156,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     h('div', { className: 'relative z-10 w-full h-full rounded-full overflow-hidden bg-[#141419] border-2 border-zinc-700/90 flex items-center justify-center shadow-lg' },
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
-    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s', inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
-      // Прежнее сплошное чешуйчатое тело по всему кругу (хвост проходит сквозь пасть)
-      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#09090b', strokeWidth: 11.8 }),
-      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#ffffff', strokeWidth: 8.8 }),
-      h('circle', { cx: 60, cy: 60, r: 45.2, fill: 'none', stroke: '#09090b', strokeWidth: 2.3, strokeDasharray: '1.3 1.8' }),
-      ...Array.from({ length: 68 }, (_, i) => {
-        const deg = (i / 68) * 360;
-        const rad = (deg * Math.PI) / 180;
-        const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
-        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
-      }),
-      // Клиновидная голова гадюки (без клюва), впивающаяся прямо в входящий в пасть хвост
-      h('g', { transform: 'translate(52, 12) rotate(-14) scale(1.24)' },
-        // Резко откинутая вниз нижняя челюсть (+38°) с плавным органическим изгибом и хищным подбородком
-        h('path', { d: 'M -13.5 1.0 C -11.5 7.5, -6.5 13.8, 3.8 15.6 C 5.6 15.8, 6.6 14.2, 5.2 12.8 C 0.5 9.8, -3.5 6.2, -8.5 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
-        // Агрессивно задранная вверх верхняя челюсть (-30°) с плавными дугами черепа и носа
-        h('path', { d: 'M -15.5 -1.2 C -12.0 -6.8, -8.2 -11.8, -3.2 -12.2 C -0.8 -12.4, 1.2 -11.0, 3.5 -11.6 C 6.2 -12.2, 9.2 -11.2, 10.6 -8.8 C 11.4 -7.2, 10.2 -5.4, 8.2 -5.8 C 3.8 -6.6, -1.0 -6.2, -6.5 -3.2 C -9.8 -1.4, -12.5 -0.2, -15.0 0.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
-        // Высокий выпуклый надбровный гребень и ноздря
-        h('path', { d: 'M -7.6 -8.2 C -6.2 -12.8, -0.8 -12.8, 0.8 -8.6', fill: 'none', stroke: '#09090b', strokeWidth: 1.35, strokeLinecap: 'round' }),
-        h('circle', { cx: 8.6, cy: -8.2, r: 0.65, fill: '#09090b' }),
-        // Прищуренный хищный глаз с вертикальным зрачком
-        h('ellipse', { cx: -3.5, cy: -8.0, rx: 2.5, ry: 1.55, transform: 'rotate(-16 -3.5 -8.0)', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
-        h('ellipse', { cx: -3.4, cy: -8.0, rx: 0.6, ry: 1.45, transform: 'rotate(-16 -3.4 -8.0)', fill: '#09090b' }),
-        // Длинный изогнутый верхний клык (4/7 от распахнутой пасти)
-        h('path', { d: 'M 9.0 -6.0 Q 10.4 -0.5, 8.2 4.6 Q 7.6 -0.5, 6.6 -6.0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
-        // Короткий острый нижний клык (2/7 от распахнутой пасти)
-        h('path', { d: 'M 4.6 13.0 Q 5.2 9.8, 3.8 7.0 Q 3.3 9.8, 2.8 12.6 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
-        // Выброшенный вперёд-вниз раздвоенный язык
-        h('path', { d: 'M 4.4 14.8 C 8.8 16.8, 11.6 20.2, 13.2 24.0 M 12.0 21.8 L 14.4 23.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.45, strokeLinecap: 'round' }),
-        h('path', { d: 'M 4.4 14.8 C 8.8 16.8, 11.6 20.2, 13.2 24.0 M 12.0 21.8 L 14.4 23.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
-      )
-    ),
+    frame === 'uroboros' && h('img', { src: uroborosImg, alt: '', style: { inset: -(pad * 1.55) + 'px', width: 'calc(100% + ' + (pad * 3.1) + 'px)', height: 'calc(100% + ' + (pad * 3.1) + 'px)' }, className: 'absolute z-20 pointer-events-none object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' }),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', style: { inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
