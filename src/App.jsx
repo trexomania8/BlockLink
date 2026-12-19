@@ -1,11 +1,56 @@
-﻿import React, { useState, useEffect } from 'react';
+import GameOverlay from './GameOverlay.js';
+import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, OWNER_EMAIL, SERVERS, DEFAULT_INVENTORY } from './config.js';
 import LandingPage from './LandingPage.js';
 import MainApp from './MainApp.js';
 
+function MandatoryUpdateGate() {
+  const [upd, setUpd] = useState(null);
+  const [progress, setProgress] = useState(-1);
+  useEffect(() => {
+    if (!window.electronAPI?.checkUpdate) return;
+    const runCheck = () => { window.electronAPI.checkUpdate().then(res => { if (res && res.updateAvailable) setUpd(res); }); };
+    runCheck();
+    const timer = setInterval(runCheck, 20000);
+    const unsubProg = window.electronAPI?.onUpdateProgress?.(pct => setProgress(pct));
+    return () => { clearInterval(timer); if (typeof unsubProg === 'function') unsubProg(); };
+  }, []);
+  if (!upd) return null;
+  const startUpdate = async () => {
+    setProgress(20);
+    if (upd.mode === 'hot' && window.electronAPI?.applyHotUpdate) {
+      setTimeout(() => setProgress(75), 400);
+      setTimeout(async () => { setProgress(100); await window.electronAPI.applyHotUpdate(upd.sha); setUpd(null); setProgress(-1); }, 1100);
+    } else if (upd.url) { window.electronAPI.installUpdate(upd.url); }
+  };
+  return (
+    <div className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 select-none">
+      <div className="w-full max-w-sm bg-[#0E0E13] border border-purple-500/50 rounded-2xl p-6 text-center shadow-2xl">
+        <div className="text-2xl mb-2">🚀</div>
+        <h2 className="text-base font-bold text-white mb-1.5">Обновите приложение BlockLink</h2>
+        <p className="text-xs text-zinc-400 mb-5">Вышел новый патч. Продолжить работу можно только после обновления.</p>
+        {progress >= 0 ? (
+          <div className="space-y-2">
+            <div className="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+              <div style={{ width: `${progress}%` }} className="h-full bg-gradient-to-r from-sky-400 to-purple-500 transition-all duration-300" />
+            </div>
+            <div className="text-[11px] text-purple-300 font-semibold">{progress < 100 ? `Подождите, идёт загрузка: ${progress}%` : 'Готово! Применяем обновление...'}</div>
+          </div>
+        ) : (
+          <button type="button" onClick={startUpdate} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-white font-bold text-xs">Обновить приложение</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  if (typeof window !== 'undefined' && window.location.hash === '#overlay-hud') {
+    document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
+    return <GameOverlay visible={true} onClose={() => window.close()} profile={{ nickname: 'Игрок', avatarFrame: 'uroboros' }} isOwner={false} voiceLevel={0} inCall={false} muted={false} />;
+  }
   const [authUser, setAuthUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -85,17 +130,18 @@ export default function App() {
 
   if (authUser && profile) {
     return (
-      <MainApp
+      <><MandatoryUpdateGate /><MainApp
         authUser={authUser}
         profile={profile}
         setProfile={setProfile}
         isOwner={authUser.email === OWNER_EMAIL}
-      />
+      /></>
     );
   }
 
   return (
     <>
+      <MandatoryUpdateGate />
       <LandingPage onOpenAuth={() => setShowAuthModal(true)} />
 
       {showAuthModal && (
