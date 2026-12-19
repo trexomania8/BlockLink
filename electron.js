@@ -269,12 +269,7 @@ watcherProc.stdout.on('data', (buf) => {
     const inGame = (parts[0] === '1');
     const lDown = (parts[1] === '1');
     const x = parseInt(parts[2], 10), y = parseInt(parts[3], 10), w = parseInt(parts[4], 10), hgt = parseInt(parts[5], 10);
-    if (overlayWin && !overlayWin.isDestroyed() && w >= 640 && hgt >= 480 && x >= -10 && y >= -10) {
-      const b = overlayWin.getBounds();
-      if (Math.abs(b.x - x) > 1 || Math.abs(b.y - y) > 1 || Math.abs(b.width - w) > 1 || Math.abs(b.height - hgt) > 1) {
-        overlayWin.setBounds({ x, y, width: w, height: hgt });
-      }
-    }
+
     const cx = parseInt(parts[6] || '0', 10), cy = parseInt(parts[7] || '0', 10);
     if (overlayWin && !overlayWin.isDestroyed()) {
       const ob = overlayWin.getBounds();
@@ -305,7 +300,7 @@ function createWindow() {
     const exeFile = path.join(app.getPath('userData'), 'installed_run_id.txt');
     const savedExe = fs.existsSync(exeFile) ? fs.readFileSync(exeFile, 'utf8').trim() : '';
   const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
-  if (savedSha) {
+  if (false && savedSha) {
     mainWin.loadURL('https://trexomania8.' + 'github.io/BlockLink/?v=' + savedSha).catch(() => {
       mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
     });
