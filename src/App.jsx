@@ -22,6 +22,7 @@ function MandatoryUpdateGate() {
 
     const runCheck = async () => {
       try {
+
         if (window.electronAPI?.checkUpdate) {
           const res = await window.electronAPI.checkUpdate();
           if (res && res.updateAvailable && res.mode === 'exe') { setUpd(res); return; }
