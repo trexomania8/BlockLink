@@ -155,32 +155,41 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     h('div', { className: 'relative z-10 w-full h-full rounded-full overflow-hidden bg-[#141419] border-2 border-zinc-700/90 flex items-center justify-center shadow-lg' },
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
-    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s', inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
-      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#09090b', strokeWidth: 11.8 }),
-      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#ffffff', strokeWidth: 8.8 }),
-      h('circle', { cx: 60, cy: 60, r: 45.2, fill: 'none', stroke: '#09090b', strokeWidth: 2.3, strokeDasharray: '1.3 1.8' }),
-      ...Array.from({ length: 68 }, (_, i) => {
-        const deg = (i / 68) * 360;
+    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '28s', inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
+      // Тело змеи идёт против часовой стрелки от шеи (43,14.5) по кругу и входит кончиком хвоста в ВЕРХ пасти (62,12)
+      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 62 12.2', fill: 'none', stroke: '#09090b', strokeWidth: 11.6, strokeLinecap: 'round' }),
+      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 62 12.2', fill: 'none', stroke: '#ffffff', strokeWidth: 8.6, strokeLinecap: 'round' }),
+      h('path', { d: 'M 44 18 A 45.2 45.2 0 1 0 61.5 15.8', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.3 1.8' }),
+      ...Array.from({ length: 64 }, (_, i) => {
+        const deg = 248 - (i / 64) * 344;
         const rad = (deg * Math.PI) / 180;
         const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
-        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
+        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.0 0 L 0 -2.7 L 3.0 0 L 0 2.7 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      h('g', { transform: 'translate(56, 11) scale(1.12)' },
-        // Изящная, хищно вытянутая верхняя челюсть (раскрыта вверх до y = -10.5)
-        h('path', { d: 'M -15 -2.2 C -11 -6.2, -6.5 -8.8, -1.5 -8.8 C 3.0 -8.8, 7.2 -9.8, 10.8 -10.5 C 11.6 -9.6, 10.8 -8.0, 8.8 -7.6 C 4.2 -6.8, -0.5 -5.8, -5.0 -3.8 C -8.5 -2.2, -11.5 -0.8, -14.8 0.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
-        // Выпуклый надбровный ободок (щиток) сверху над глазом
-        h('path', { d: 'M -7.6 -7.4 C -6.4 -12.0, -0.4 -12.0, 1.4 -7.6 C -0.4 -8.8, -5.8 -8.8, -7.6 -7.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
-        // Глаз с вертикальным зрачком чётко под выпуклым ободком
-        h('ellipse', { cx: -3.1, cy: -6.8, rx: 2.5, ry: 1.5, fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
-        h('ellipse', { cx: -3.0, cy: -6.8, rx: 0.6, ry: 1.4, fill: '#09090b' }),
-        // Широко раскрытая вниз изящная нижняя челюсть (до y = +10.5, полный размах пасти = 21px)
-        h('path', { d: 'M -14.5 1.8 C -9.5 6.5, -2.0 9.6, 9.8 10.5 C 10.6 9.6, 9.8 8.0, 7.8 7.8 C 2.2 7.2, -4.2 5.2, -10.8 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
-        // Гравюрная штриховка скул
-        h('path', { d: 'M -10.2 -3.2 L -7.6 -4.8 M 3.0 -7.6 L 5.6 -8.4 M -6.0 4.6 L -3.2 6.2', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
-        // Узкий длинный верхний клык = 4/7 от 21px (12px: от y = -8.2 до y = +3.8)
-        h('path', { d: 'M 9.6 -8.2 Q 10.6 -2.2, 8.6 3.8 Q 8.1 -2.2, 7.6 -7.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.9, strokeLinejoin: 'round' }),
-        // Узкий нижний клык = 2/7 от 21px (6px: от y = +8.2 до y = +2.2)
-        h('path', { d: 'M 8.6 8.2 Q 9.2 5.0, 7.6 2.2 Q 7.2 5.0, 6.8 7.9 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' })
+      // Голова 1-в-1 с референса image_59hiw6.png: развёрнута в 3/4, с глубокой чёрной глоткой внизу
+      h('g', { transform: 'translate(51, 13) rotate(-16) scale(1.2)' },
+        // Широко распахнутая нижняя челюсть и сплошная чёрная глотка (ниже входящего хвоста)
+        h('path', { d: 'M -13.5 1.0 C -11.5 9.8, -5.0 17.2, 4.8 18.0 C 6.4 18.1, 7.2 16.4, 5.8 15.2 C 2.0 11.8, -0.5 6.8, 0.5 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
+        h('path', { d: 'M -9.2 1.2 C -8.0 8.5, -3.2 14.5, 4.0 15.4 C 1.2 11.0, -0.2 6.0, 0.6 1.0 Z', fill: '#09090b' }),
+        // Гравюрная штриховка на щеке и челюсти
+        h('path', { d: 'M -12.8 1.8 L -9.8 4.2 M -11.4 5.2 L -8.6 7.5 M -9.2 8.6 L -6.6 10.8 M -6.6 11.8 L -4.2 13.8', stroke: '#09090b', strokeWidth: 0.85, strokeLinecap: 'round' }),
+        // Верхняя челюсть в 3/4 с двумя надбровными буграми и ноздрями
+        h('path', { d: 'M -15.5 -2.2 C -12.2 -6.8, -8.8 -10.8, -4.4 -10.8 C -2.5 -10.8, -1.4 -9.8, -0.2 -10.6 C 1.4 -11.6, 3.8 -11.4, 5.8 -9.6 C 7.8 -7.8, 9.0 -5.2, 8.2 -3.4 C 7.5 -2.0, 5.6 -2.2, 4.0 -3.2 C 1.0 -4.8, -2.8 -4.4, -6.8 -2.2 C -10.0 -0.5, -12.5 0.6, -15.2 1.6 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M -7.6 -7.4 C -6.4 -11.8, -1.6 -11.8, -0.4 -7.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.35, strokeLinecap: 'round' }),
+        h('circle', { cx: 5.8, cy: -6.4, r: 0.65, fill: '#09090b' }),
+        h('circle', { cx: 7.3, cy: -5.6, r: 0.55, fill: '#09090b' }),
+        // Змеиный глаз с вертикальным зрачком
+        h('ellipse', { cx: -3.8, cy: -7.2, rx: 2.3, ry: 1.6, transform: 'rotate(-12 -3.8 -7.2)', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
+        h('ellipse', { cx: -3.7, cy: -7.2, rx: 0.55, ry: 1.45, transform: 'rotate(-12 -3.7 -7.2)', fill: '#09090b' }),
+        // Узкие длинные верхние клыки (4/7) на фоне чёрной глотки
+        h('path', { d: 'M 6.8 -3.2 Q 7.4 2.5, 5.5 8.2 Q 5.0 2.5, 4.8 -3.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
+        h('path', { d: 'M 2.5 -3.6 Q 2.8 1.2, 1.4 5.8 Q 1.1 1.2, 0.8 -3.7 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
+        // Узкие короткие нижние клыки (2/7)
+        h('path', { d: 'M 4.4 15.6 Q 4.8 12.5, 3.6 9.8 Q 3.2 12.5, 2.8 15.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
+        h('path', { d: 'M 1.4 15.0 Q 1.6 12.5, 0.6 10.4 Q 0.3 12.5, 0.0 14.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.75, strokeLinejoin: 'round' }),
+        // Длинный изогнутый раздвоенный язык снизу
+        h('path', { d: 'M 4.2 16.8 C 8.6 18.6, 11.4 22.2, 12.8 26.2 M 11.8 24.0 L 14.2 25.6', fill: 'none', stroke: '#09090b', strokeWidth: 1.45, strokeLinecap: 'round' }),
+        h('path', { d: 'M 4.2 16.8 C 8.6 18.6, 11.4 22.2, 12.8 26.2 M 11.8 24.0 L 14.2 25.6', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
