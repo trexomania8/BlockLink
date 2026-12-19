@@ -121,7 +121,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed inset-0 z-30 pointer-events-none transition-all duration-300'
     }),
 
-    trailEnabled && trailDots.map((d, idx) => h('div', {
+    trailEnabled && !inGameActive && trailDots.map((d, idx) => h('div', {
       key: d.id,
       style: {
         left: d.x - 4 + 'px',
@@ -136,7 +136,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center'
     },
       crosshair === 'dot' && h('div', { className: 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]' }),
-      crosshair === 'cross' && h('div', { className: 'relative w-5 h-5 flex items-center justify-center' },
+      crosshair === 'cross' && h('div', { className: 'relative w-7 h-7 flex items-center justify-center' },
         h('div', { className: 'w-5 h-[2px] bg-gradient-to-r from-sky-400 to-purple-500' }),
         h('div', { className: 'absolute h-5 w-[2px] bg-gradient-to-b from-sky-400 to-purple-500' })
       ),
@@ -154,6 +154,8 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       }))
     ),
     h('div', {
+      onMouseEnter: () => window.electronAPI?.setOverlayInteractive?.(true),
+      onMouseLeave: () => window.electronAPI?.setOverlayInteractive?.(false),
       style: { opacity },
       className: 'fixed left-3 top-1/4 z-50 bg-[#09090D]/95 border border-zinc-700/80 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-[0_0_30px_rgba(0,0,0,0.85)] backdrop-blur-md select-none'
     },
@@ -225,6 +227,12 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
           h('span', null, 'Градиент Trail-шлейф'),
           h('input', { type: 'checkbox', checked: trailEnabled, onChange: e => setTrailEnabled(e.target.checked) })
         ),
+
+        h('button', {
+          type: 'button',
+          onClick: () => window.electronAPI?.openModFolder?.(),
+          className: 'w-full py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-semibold text-sky-300 transition'
+        }, '📂 Открыть папку с модом (.jar)'),
 
         h('label', { className: 'text-[10px] text-zinc-400 block' }, `Прозрачность панели: ${Math.round(opacity * 100)}%`,
           h('input', { type: 'range', min: '0.4', max: '1', step: '0.05', value: opacity, onChange: e => setOpacity(Number(e.target.value)), className: 'w-full mt-1' })
