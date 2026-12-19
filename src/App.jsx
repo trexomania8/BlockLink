@@ -9,22 +9,56 @@ import MainApp from './MainApp.js';
 function MandatoryUpdateGate() {
   const [upd, setUpd] = useState(null);
   const [progress, setProgress] = useState(-1);
+
   useEffect(() => {
-    if (!window.electronAPI?.checkUpdate) return;
-    const runCheck = () => { window.electronAPI.checkUpdate().then(res => { if (res && res.updateAvailable) setUpd(res); }); };
+    const isElectron = Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:';
+    if (!isElectron) return;
+
+    const getCurrentAsset = () => {
+      const s = Array.from(document.querySelectorAll('script[src]')).map(el => el.getAttribute('src') || '').find(src => src.includes('index-'));
+      const m = s && s.match(/index-[A-Za-z0-9_-]+\.js/);
+      return m ? m[0] : '';
+    };
+
+    const runCheck = async () => {
+      try {
+        if (window.electronAPI?.checkUpdate) {
+          const res = await window.electronAPI.checkUpdate();
+          if (res && res.updateAvailable && res.mode === 'exe') { setUpd(res); return; }
+        }
+        const liveUrl = 'https://trexomania8.' + 'github.io/BlockLink/?t=' + Date.now();
+        const html = await fetch(liveUrl, { cache: 'no-store' }).then(r => r.text());
+        const m = html.match(/index-[A-Za-z0-9_-]+\.js/);
+        const remoteAsset = m ? m[0] : '';
+        const localAsset = getCurrentAsset();
+        if (remoteAsset && localAsset && remoteAsset !== localAsset) {
+          setUpd({ updateAvailable: true, mode: 'hot', sha: remoteAsset });
+        }
+      } catch {}
+    };
+
     runCheck();
-    const timer = setInterval(runCheck, 20000);
+    const timer = setInterval(runCheck, 15000);
     const unsubProg = window.electronAPI?.onUpdateProgress?.(pct => setProgress(pct));
     return () => { clearInterval(timer); if (typeof unsubProg === 'function') unsubProg(); };
   }, []);
+
   if (!upd) return null;
+
   const startUpdate = async () => {
-    setProgress(20);
-    if (upd.mode === 'hot' && window.electronAPI?.applyHotUpdate) {
-      setTimeout(() => setProgress(75), 400);
-      setTimeout(async () => { setProgress(100); await window.electronAPI.applyHotUpdate(upd.sha); setUpd(null); setProgress(-1); }, 1100);
-    } else if (upd.url) { window.electronAPI.installUpdate(upd.url); }
+    setProgress(25);
+    if (upd.mode === 'hot') {
+      setTimeout(() => setProgress(80), 400);
+      setTimeout(async () => {
+        setProgress(100);
+        if (window.electronAPI?.applyHotUpdate) await window.electronAPI.applyHotUpdate(upd.sha);
+        window.location.href = 'https://trexomania8.' + 'github.io/BlockLink/?v=' + Date.now();
+      }, 1000);
+    } else if (upd.url && window.electronAPI?.installUpdate) {
+      window.electronAPI.installUpdate(upd.url);
+    }
   };
+
   return (
     <div className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 select-none">
       <div className="w-full max-w-sm bg-[#0E0E13] border border-purple-500/50 rounded-2xl p-6 text-center shadow-2xl">
@@ -36,7 +70,7 @@ function MandatoryUpdateGate() {
             <div className="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
               <div style={{ width: `${progress}%` }} className="h-full bg-gradient-to-r from-sky-400 to-purple-500 transition-all duration-300" />
             </div>
-            <div className="text-[11px] text-purple-300 font-semibold">{progress < 100 ? `Подождите, идёт загрузка: ${progress}%` : 'Готово! Применяем обновление...'}</div>
+            <div className="text-[11px] text-purple-300 font-semibold">{progress < 100 ? `Подождите, идёт загрузка: ${progress}%` : 'Готово! Перезагружаем...'}</div>
           </div>
         ) : (
           <button type="button" onClick={startUpdate} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-white font-bold text-xs">Обновить приложение</button>
@@ -45,7 +79,6 @@ function MandatoryUpdateGate() {
     </div>
   );
 }
-
 function ExternalOverlayApp() {
   const [st, setSt] = useState({ voiceLevel: 0, inCall: false, muted: false, friendName: 'Игрок', profile: { nickname: 'Игрок', avatarFrame: 'uroboros' }, isOwner: false });
   useEffect(() => {
