@@ -123,7 +123,15 @@ function createWindow() {
     width: 1280, height: 800, minWidth: 960, minHeight: 600, backgroundColor: '#070709', autoHideMenuBar: true,
     webPreferences: { ...(fs.existsSync(preloadPath) ? { preload: preloadPath } : {}), nodeIntegration: false, contextIsolation: true, webSecurity: false }
   });
-  mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
+  const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
+  const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
+  if (savedSha) {
+    mainWin.loadURL('https://trexomania8.' + 'github.io/BlockLink/?v=' + savedSha).catch(() => {
+      mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
+    });
+  } else {
+    mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
+  }
 }
 app.whenReady().then(() => { autoInstallBridgeToAllFolders(); createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
