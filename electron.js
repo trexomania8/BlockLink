@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen } from 'electron';
+import { app, BrowserWindow, ipcMain, screen, shell } from 'electron';
 import http from 'http';
 import https from 'https';
 import fs from 'fs';
@@ -36,8 +36,20 @@ function autoInstallBridgeToAllFolders() {
   } catch {}
 }
 
+let lastOverlayState = null;
 ipcMain.on('overlay-state-update', (_, st) => {
+  lastOverlayState = st;
   if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay-state', st);
+});
+ipcMain.on('set-overlay-interactive', (_, interactive) => {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.setIgnoreMouseEvents(!interactive, { forward: true });
+  }
+});
+
+ipcMain.handle('open-mod-folder', () => {
+  const modDir = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'BlockLink-Mod');
+  if (fs.existsSync(modDir)) shell.openPath(modDir);
 });
 
 ipcMain.handle('toggle-game-overlay', (_, show) => {
@@ -50,6 +62,12 @@ ipcMain.handle('toggle-game-overlay', (_, show) => {
   });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
+  overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  const pinTimer = setInterval(() => {
+    if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setAlwaysOnTop(true, 'screen-saver');
+    else clearInterval(pinTimer);
+  }, 1500);
+  overlayWin.webContents.on('did-finish-load', () => { if (lastOverlayState && overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay-state', lastOverlayState); });
   overlayWin.loadFile(path.join(__dirname, 'dist', 'index.html'), { hash: 'overlay-hud' });
 });
 
@@ -120,6 +138,47 @@ const bridgeServer = http.createServer((req, res) => {
   } else { res.writeHead(404); res.end(); }
 });
 bridgeServer.listen(25599, '127.0.0.1', () => {});
+
+let lastCursorInGame = null;
+const psWatcherCode = `
+Add-Type -TypeDefinition '
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public class McWinCheck {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x; public int y; }
+  [StructLayout(LayoutKind.Sequential)] public struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public POINT ptScreenPos; }
+  [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref CURSORINFO pci);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+  public static string Poll() {
+    CURSORINFO ci = new CURSORINFO(); ci.cbSize = Marshal.SizeOf(ci);
+    GetCursorInfo(ref ci);
+    IntPtr fg = GetForegroundWindow();
+    StringBuilder sb = new StringBuilder(256);
+    GetWindowText(fg, sb, 256);
+    string title = sb.ToString();
+    bool isMc = title.IndexOf("Minecraft", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("LWJGL", StringComparison.OrdinalIgnoreCase) >= 0;
+    return (isMc && ci.flags == 0) ? "1" : "0";
+  }
+}'
+while ($true) {
+  [Console]::WriteLine([McWinCheck]::Poll())
+  Start-Sleep -Milliseconds 150
+}
+`;
+const watcherProc = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psWatcherCode], { windowsHide: true });
+watcherProc.stdout.on('data', (buf) => {
+  const val = buf.toString().trim().slice(-1);
+  if (val === '1' || val === '0') {
+    const inGame = (val === '1');
+    if (inGame !== lastCursorInGame) {
+      lastCursorInGame = inGame;
+      if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('mc-inventory', { inGameActive: inGame });
+    }
+  }
+});
+app.on('will-quit', () => { try { watcherProc.kill(); } catch {} });
 
 function createWindow() {
   const preloadPath = path.join(__dirname, 'preload.cjs');
