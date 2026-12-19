@@ -156,40 +156,41 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '28s', inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
-      // Тело змеи идёт против часовой стрелки от шеи (43,14.5) по кругу и входит кончиком хвоста в ВЕРХ пасти (62,12)
-      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 62 12.2', fill: 'none', stroke: '#09090b', strokeWidth: 11.6, strokeLinecap: 'round' }),
-      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 62 12.2', fill: 'none', stroke: '#ffffff', strokeWidth: 8.6, strokeLinecap: 'round' }),
-      h('path', { d: 'M 44 18 A 45.2 45.2 0 1 0 61.5 15.8', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.3 1.8' }),
+      // Тело змеи идёт против часовой стрелки от шеи (43,15) и входит хвостом в пасть справа (64,13)
+      h('path', { d: 'M 43 15.2 A 49 49 0 1 0 64 13.0', fill: 'none', stroke: '#09090b', strokeWidth: 11.4, strokeLinecap: 'round' }),
+      h('path', { d: 'M 43 15.2 A 49 49 0 1 0 64 13.0', fill: 'none', stroke: '#ffffff', strokeWidth: 8.4, strokeLinecap: 'round' }),
+      h('path', { d: 'M 44 18.6 A 45.2 45.2 0 1 0 63.2 16.5', fill: 'none', stroke: '#09090b', strokeWidth: 2.1, strokeDasharray: '1.3 1.8' }),
       ...Array.from({ length: 64 }, (_, i) => {
-        const deg = 248 - (i / 64) * 344;
+        const deg = 248 - (i / 64) * 342;
         const rad = (deg * Math.PI) / 180;
         const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.0 0 L 0 -2.7 L 3.0 0 L 0 2.7 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      // Голова 1-в-1 с референса image_59hiw6.png: развёрнута в 3/4, с глубокой чёрной глоткой внизу
-      h('g', { transform: 'translate(51, 13) rotate(-16) scale(1.2)' },
-        // Широко распахнутая нижняя челюсть и сплошная чёрная глотка (ниже входящего хвоста)
-        h('path', { d: 'M -13.5 1.0 C -11.5 9.8, -5.0 17.2, 4.8 18.0 C 6.4 18.1, 7.2 16.4, 5.8 15.2 C 2.0 11.8, -0.5 6.8, 0.5 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
-        h('path', { d: 'M -9.2 1.2 C -8.0 8.5, -3.2 14.5, 4.0 15.4 C 1.2 11.0, -0.2 6.0, 0.6 1.0 Z', fill: '#09090b' }),
-        // Гравюрная штриховка на щеке и челюсти
-        h('path', { d: 'M -12.8 1.8 L -9.8 4.2 M -11.4 5.2 L -8.6 7.5 M -9.2 8.6 L -6.6 10.8 M -6.6 11.8 L -4.2 13.8', stroke: '#09090b', strokeWidth: 0.85, strokeLinecap: 'round' }),
-        // Верхняя челюсть в 3/4 с двумя надбровными буграми и ноздрями
-        h('path', { d: 'M -15.5 -2.2 C -12.2 -6.8, -8.8 -10.8, -4.4 -10.8 C -2.5 -10.8, -1.4 -9.8, -0.2 -10.6 C 1.4 -11.6, 3.8 -11.4, 5.8 -9.6 C 7.8 -7.8, 9.0 -5.2, 8.2 -3.4 C 7.5 -2.0, 5.6 -2.2, 4.0 -3.2 C 1.0 -4.8, -2.8 -4.4, -6.8 -2.2 C -10.0 -0.5, -12.5 0.6, -15.2 1.6 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
-        h('path', { d: 'M -7.6 -7.4 C -6.4 -11.8, -1.6 -11.8, -0.4 -7.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.35, strokeLinecap: 'round' }),
-        h('circle', { cx: 5.8, cy: -6.4, r: 0.65, fill: '#09090b' }),
-        h('circle', { cx: 7.3, cy: -5.6, r: 0.55, fill: '#09090b' }),
-        // Змеиный глаз с вертикальным зрачком
-        h('ellipse', { cx: -3.8, cy: -7.2, rx: 2.3, ry: 1.6, transform: 'rotate(-12 -3.8 -7.2)', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
-        h('ellipse', { cx: -3.7, cy: -7.2, rx: 0.55, ry: 1.45, transform: 'rotate(-12 -3.7 -7.2)', fill: '#09090b' }),
-        // Узкие длинные верхние клыки (4/7) на фоне чёрной глотки
-        h('path', { d: 'M 6.8 -3.2 Q 7.4 2.5, 5.5 8.2 Q 5.0 2.5, 4.8 -3.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
-        h('path', { d: 'M 2.5 -3.6 Q 2.8 1.2, 1.4 5.8 Q 1.1 1.2, 0.8 -3.7 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
-        // Узкие короткие нижние клыки (2/7)
-        h('path', { d: 'M 4.4 15.6 Q 4.8 12.5, 3.6 9.8 Q 3.2 12.5, 2.8 15.4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
-        h('path', { d: 'M 1.4 15.0 Q 1.6 12.5, 0.6 10.4 Q 0.3 12.5, 0.0 14.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.75, strokeLinejoin: 'round' }),
-        // Длинный изогнутый раздвоенный язык снизу
-        h('path', { d: 'M 4.2 16.8 C 8.6 18.6, 11.4 22.2, 12.8 26.2 M 11.8 24.0 L 14.2 25.6', fill: 'none', stroke: '#09090b', strokeWidth: 1.45, strokeLinecap: 'round' }),
-        h('path', { d: 'M 4.2 16.8 C 8.6 18.6, 11.4 22.2, 12.8 26.2 M 11.8 24.0 L 14.2 25.6', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
+      // Голова в стиле image_59hiw6.png: приподнята над кольцом, 3/4 разворот, глубокий V-образный чёрный зев
+      h('g', { transform: 'translate(54, 14)' },
+        // Нижняя челюсть (опускается V-образным клином вниз) и чёрная глотка внутри
+        h('path', { d: 'M -11.5 1.5 C -9.5 8.5, -4.5 14.2, 2.2 14.8 C 4.5 14.8, 6.2 12.2, 5.2 9.5 C 3.8 6.0, 2.5 3.5, 3.5 0.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
+        h('path', { d: 'M -7.5 0.8 C -6.2 6.8, -2.5 11.8, 2.2 12.4 C 3.2 9.5, 2.2 5.2, 3.2 0.6 Z', fill: '#09090b' }),
+        // Гравюрная штриховка на шее и нижней челюсти
+        h('path', { d: 'M -11.5 1.0 L -8.8 3.2 M -10.2 4.2 L -7.6 6.4 M -8.5 7.4 L -6.0 9.4 M -6.2 10.4 L -3.8 12.2', stroke: '#09090b', strokeWidth: 0.85, strokeLinecap: 'round' }),
+        // Верхняя челюсть и череп (приподняты над кольцом: две надбровные дуги, ноздри, глаз)
+        h('path', { d: 'M -13.5 -1.5 C -11.0 -6.2, -7.8 -10.4, -3.5 -10.6 C -1.6 -10.6, -0.5 -9.6, 0.8 -10.4 C 2.4 -11.4, 5.2 -11.0, 7.0 -9.0 C 8.6 -7.2, 9.2 -4.5, 8.2 -2.8 C 7.2 -1.4, 5.4 -2.2, 3.8 -3.4 C 1.2 -5.2, -2.4 -4.8, -6.2 -2.4 C -9.2 -0.6, -11.5 0.4, -13.5 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        // Выпуклый надбровный ободок и ноздри на кончике морды
+        h('path', { d: 'M -6.8 -7.4 C -5.6 -11.4, -1.2 -11.4, 0.0 -7.6', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeLinecap: 'round' }),
+        h('circle', { cx: 5.5, cy: -6.8, r: 0.65, fill: '#09090b' }),
+        h('circle', { cx: 7.1, cy: -5.8, r: 0.55, fill: '#09090b' }),
+        // Глаз с вертикальным зрачком
+        h('ellipse', { cx: -3.4, cy: -7.0, rx: 2.2, ry: 1.55, transform: 'rotate(-10 -3.4 -7.0)', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
+        h('ellipse', { cx: -3.3, cy: -7.0, rx: 0.55, ry: 1.4, transform: 'rotate(-10 -3.3 -7.0)', fill: '#09090b' }),
+        // Два узких длинных верхних клыка (4/7 высоты пасти)
+        h('path', { d: 'M 6.8 -2.8 Q 7.2 2.2, 5.6 7.2 Q 5.1 2.2, 4.9 -3.0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
+        h('path', { d: 'M 1.4 -3.6 Q 1.6 1.0, 0.2 5.4 Q -0.2 1.0, -0.4 -3.7 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
+        // Два коротких нижних клыка (2/7 высоты пасти)
+        h('path', { d: 'M 3.2 13.4 Q 3.6 10.6, 2.5 8.2 Q 2.1 10.6, 1.8 13.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
+        h('path', { d: 'M 0.2 13.0 Q 0.4 10.6, -0.5 8.6 Q -0.8 10.6, -1.0 12.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.75, strokeLinejoin: 'round' }),
+        // Длинный изогнутый раздвоенный язык из кончика нижней челюсти
+        h('path', { d: 'M 2.4 14.4 C 6.8 16.2, 9.6 19.6, 11.2 23.4 M 10.1 21.3 L 12.5 22.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.45, strokeLinecap: 'round' }),
+        h('path', { d: 'M 2.4 14.4 C 6.8 16.2, 9.6 19.6, 11.2 23.4 M 10.1 21.3 L 12.5 22.8', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
