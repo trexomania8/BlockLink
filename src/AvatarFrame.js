@@ -167,23 +167,24 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
       // Клиновидная голова гадюки (без клюва), впивающаяся прямо в входящий в пасть хвост
-      h('g', { transform: 'translate(53, 12) rotate(-12) scale(1.22)' },
-        // Нижняя челюсть (открыта под углом вниз, подхватывает хвост снизу)
-        h('path', { d: 'M -13 1.5 L -8 8.2 L 7.5 9.8 L 9.5 7.4 L -3.5 5.2 L -9.5 1.2 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
-        // Плоская клиновидная верхняя челюсть гадюки с двумя надбровными буграми и тупым носом
-        h('path', { d: 'M -15 -1.5 L -9.5 -8.5 L -3.5 -9.5 L 1.5 -8.5 L 9.8 -7.8 L 11.2 -5.0 L 8.2 -4.2 L -2.5 -4.4 L -12.5 0.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
-        // Выпуклый надбровный щиток и ноздря
-        h('path', { d: 'M -7.5 -6.8 C -6.0 -10.8, -1.2 -10.8, 0.2 -7.0', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeLinecap: 'round' }),
-        h('circle', { cx: 8.8, cy: -6.2, r: 0.65, fill: '#09090b' }),
-        // Выразительный змеиный глаз с вертикальным зрачком
-        h('ellipse', { cx: -3.6, cy: -6.4, rx: 2.4, ry: 1.55, fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.0 }),
-        h('ellipse', { cx: -3.5, cy: -6.4, rx: 0.6, ry: 1.4, fill: '#09090b' }),
-        // Один длинный верхний клык (4/7) и один короткий нижний клык (2/7), впившиеся в хвост
-        h('polygon', { points: '8.8,-4.4 9.8,1.8 6.6,-4.4', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
-        h('polygon', { points: '7.6,7.6 8.4,3.4 5.6,7.2', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
-        // Раздвоенный язык
-        h('path', { d: 'M 6.5 9.2 C 10.5 11.2, 13.0 14.2, 14.5 17.5 M 13.4 15.6 L 15.8 16.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.4, strokeLinecap: 'round' }),
-        h('path', { d: 'M 6.5 9.2 C 10.5 11.2, 13.0 14.2, 14.5 17.5 M 13.4 15.6 L 15.8 16.8', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
+      h('g', { transform: 'translate(52, 12) rotate(-14) scale(1.24)' },
+        // Резко откинутая вниз нижняя челюсть (+38°) с плавным органическим изгибом и хищным подбородком
+        h('path', { d: 'M -13.5 1.0 C -11.5 7.5, -6.5 13.8, 3.8 15.6 C 5.6 15.8, 6.6 14.2, 5.2 12.8 C 0.5 9.8, -3.5 6.2, -8.5 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
+        // Агрессивно задранная вверх верхняя челюсть (-30°) с плавными дугами черепа и носа
+        h('path', { d: 'M -15.5 -1.2 C -12.0 -6.8, -8.2 -11.8, -3.2 -12.2 C -0.8 -12.4, 1.2 -11.0, 3.5 -11.6 C 6.2 -12.2, 9.2 -11.2, 10.6 -8.8 C 11.4 -7.2, 10.2 -5.4, 8.2 -5.8 C 3.8 -6.6, -1.0 -6.2, -6.5 -3.2 C -9.8 -1.4, -12.5 -0.2, -15.0 0.8 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        // Высокий выпуклый надбровный гребень и ноздря
+        h('path', { d: 'M -7.6 -8.2 C -6.2 -12.8, -0.8 -12.8, 0.8 -8.6', fill: 'none', stroke: '#09090b', strokeWidth: 1.35, strokeLinecap: 'round' }),
+        h('circle', { cx: 8.6, cy: -8.2, r: 0.65, fill: '#09090b' }),
+        // Прищуренный хищный глаз с вертикальным зрачком
+        h('ellipse', { cx: -3.5, cy: -8.0, rx: 2.5, ry: 1.55, transform: 'rotate(-16 -3.5 -8.0)', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.05 }),
+        h('ellipse', { cx: -3.4, cy: -8.0, rx: 0.6, ry: 1.45, transform: 'rotate(-16 -3.4 -8.0)', fill: '#09090b' }),
+        // Длинный изогнутый верхний клык (4/7 от распахнутой пасти)
+        h('path', { d: 'M 9.0 -6.0 Q 10.4 -0.5, 8.2 4.6 Q 7.6 -0.5, 6.6 -6.0 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85, strokeLinejoin: 'round' }),
+        // Короткий острый нижний клык (2/7 от распахнутой пасти)
+        h('path', { d: 'M 4.6 13.0 Q 5.2 9.8, 3.8 7.0 Q 3.3 9.8, 2.8 12.6 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8, strokeLinejoin: 'round' }),
+        // Выброшенный вперёд-вниз раздвоенный язык
+        h('path', { d: 'M 4.4 14.8 C 8.8 16.8, 11.6 20.2, 13.2 24.0 M 12.0 21.8 L 14.4 23.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.45, strokeLinecap: 'round' }),
+        h('path', { d: 'M 4.4 14.8 C 8.8 16.8, 11.6 20.2, 13.2 24.0 M 12.0 21.8 L 14.4 23.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.65, strokeLinecap: 'round' })
       )
     ),
     frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
