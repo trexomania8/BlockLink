@@ -35,9 +35,12 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
 
     React.useEffect(() => {
     let lastHash = '';
+    let lastTs = Date.now();
+    let unsub = null;
     if (window.electronAPI?.onMcInventory) {
-      return window.electronAPI.onMcInventory((data) => {
+      unsub = window.electronAPI.onMcInventory((data) => {
         if (data && Array.isArray(data.items)) {
+          lastTs = Date.now();
           setBridgeInv(data.items);
           const nextHash = JSON.stringify(data.items);
           if (nextHash !== lastHash) {
@@ -47,6 +50,16 @@ export default function ProfilePanel({ profile, viewedProfile, setViewedProfile,
         }
       });
     }
+    const timer = setInterval(() => {
+      if (Date.now() - lastTs > 1500) {
+        setBridgeInv([]);
+        if (lastHash !== '[]') {
+          lastHash = '[]';
+          updateProfileField({ liveInventory: [] });
+        }
+      }
+    }, 1000);
+    return () => { clearInterval(timer); if (typeof unsub === 'function') unsub(); };
   }, []);
 
   const openEditor = () => {
