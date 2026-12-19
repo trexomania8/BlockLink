@@ -1,3 +1,4 @@
+process.on('uncaughtException', () => {});
 import { app, BrowserWindow, ipcMain, screen, shell } from 'electron';
 import http from 'http';
 import https from 'https';
@@ -150,7 +151,7 @@ ipcMain.handle('check-app-update', async () => {
         try {
           const asset = (JSON.parse(data).assets || []).find(a => a.name && a.name.endsWith('.exe'));
           if (asset) {
-            const curExeId = asset.id + '_' + asset.updated_at;
+            const curExeId = asset.id + '_' + asset.updated_at; global.__latestExeId = curExeId;
             if (!savedExe) { fs.writeFileSync(exeFile, curExeId); }
             else if (savedExe !== curExeId) { return resolve({ updateAvailable: true, mode: 'exe', url: asset.browser_download_url, exeId: curExeId }); }
           }
@@ -178,7 +179,7 @@ ipcMain.handle('apply-hot-update', async (_, sha) => {
 });
 
 ipcMain.handle('download-and-install-update', async (_, downloadUrl, exeId) => {
-  if (exeId) try { fs.writeFileSync(path.join(app.getPath('userData'), 'installed_exe_id.txt'), exeId); } catch {}
+  const idToSave = exeId || global.__latestExeId; if (idToSave) try { fs.writeFileSync(path.join(app.getPath('userData'), 'installed_exe_id.txt'), idToSave); } catch {}
   return new Promise((resolve) => {
     const dest = path.join(os.tmpdir(), 'BlockLink-Update-Setup.exe');
     const follow = (u) => {
@@ -188,7 +189,7 @@ ipcMain.handle('download-and-install-update', async (_, downloadUrl, exeId) => {
         const file = fs.createWriteStream(dest);
         res.on('data', ch => { dl += ch.length; if (total > 0 && mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('update-progress', Math.min(99, Math.round((dl / total) * 100))); });
         res.pipe(file);
-        file.on('finish', () => { file.close(() => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('update-progress', 100); spawn(dest, ['/S'], { detached: true, stdio: 'ignore' }).unref(); setTimeout(() => app.quit(), 800); resolve({ ok: true }); }); });
+        file.on('finish', () => { file.close(() => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('update-progress', 100); try { bridgeServer.close(); } catch {} try { watcherProc.kill(); } catch {} spawn(dest, ['/S'], { detached: true, stdio: 'ignore' }).unref(); setTimeout(() => app.quit(), 300); resolve({ ok: true }); }); });
       }).on('error', err => resolve({ ok: false, error: err.message }));
     };
     follow(downloadUrl);
