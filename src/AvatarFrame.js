@@ -19,7 +19,7 @@ function strokePill(ctx, x, y, w, hgt, r) {
   ctx.closePath(); ctx.stroke();
 }
 
-function RealisticMoltenChain3D() {
+function RealisticMoltenChain3D({ pad = 16 }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const cvs = canvasRef.current; if (!cvs) return;
@@ -100,7 +100,7 @@ function RealisticMoltenChain3D() {
   }, []);
   return h('canvas', { ref: canvasRef, width: 240, height: 300, style: { inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none' });
 }
-function RealisticLightning3D() {
+function RealisticLightning3D({ pad = 16 }) {
   const cvsRef = useRef(null);
   useEffect(() => {
     const cvs = cvsRef.current; if (!cvs) return;
@@ -190,7 +190,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.7, strokeLinecap: 'round' })
       )
     ),
-    frame === 'molten_chain' && h(RealisticMoltenChain3D),
+    frame === 'molten_chain' && h(RealisticMoltenChain3D, { pad }),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', style: { inset: -pad + 'px', width: calc(100% + px), height: calc(100% + px) }, className: 'absolute z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
@@ -201,7 +201,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       h('line', { x1: 86, y1: 94, x2: 86, y2: 109, stroke: '#bae6fd', strokeWidth: 0.9 }),
       h('polygon', { points: '86,108 82,114.5 86,121 90,114.5', fill: '#60a5fa', style: { animation: 'crystalTwinkle 2.4s infinite 1.0s' } })
     ),
-    frame === 'cute_dragon' && h(RealisticLightning3D)
+    frame === 'cute_dragon' && h(RealisticLightning3D, { pad })
   );
 }
 
