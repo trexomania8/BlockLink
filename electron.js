@@ -13,6 +13,12 @@ let mainWin = null;
 let overlayWin = null;
 const APP_BUILD_TIME = fs.statSync(__filename).mtimeMs;
 
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) { app.quit(); process.exit(0); }
+app.on('second-instance', () => {
+  if (mainWin && !mainWin.isDestroyed()) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); }
+});
+
 function autoInstallBridgeToAllFolders() {
   try {
     const srcJar = path.join(__dirname, 'mods-bin', 'BlockLinkBridge-universal.jar');
@@ -137,6 +143,7 @@ const bridgeServer = http.createServer((req, res) => {
     });
   } else { res.writeHead(404); res.end(); }
 });
+bridgeServer.on('error', () => {});
 bridgeServer.listen(25599, '127.0.0.1', () => {});
 
 let lastCursorInGame = null;
