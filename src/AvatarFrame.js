@@ -156,8 +156,8 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     ),
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
       // Гравюрное тело змеи (утолщается снизу/по бокам и сужается к хвосту справа)
-      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#09090b', strokeWidth: 13.5, strokeLinecap: 'round' }),
-      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#ffffff', strokeWidth: 10.2, strokeLinecap: 'round' }),
+      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#09090b', strokeWidth: 13.5, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#ffffff', strokeWidth: 10.2, strokeLinecap: 'butt' }),
       // Тёмная штриховка внутреннего брюшного края (woodcut shadow)
       h('path', { d: 'M 45 21 C 23 27, 15 51, 20 74 C 25 96, 46 106, 67 103 C 89 99, 103 80, 100 56 C 98 36, 83 24, 64 22', fill: 'none', stroke: '#09090b', strokeWidth: 3.2, strokeDasharray: '1.2 1.8' }),
       // Мелкая гравюрная перекрёстная чешуя по всей дуге тела
@@ -170,10 +170,11 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         const sc = 1.15 - t * 0.42;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90}) scale(${sc.toFixed(2)})`, d: 'M -3.5 0 L 0 -3.2 L 3.5 0 L 0 3.2 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.95 });
       }),
-      // Плавно сужающийся хвост без выступающих шипов, уходящий внутрь пасти
-      h('path', { d: 'M 80 23 Q 67 17 54 18', fill: 'none', stroke: '#09090b', strokeWidth: 6.4, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 80 23 Q 67 17 54 18', fill: 'none', stroke: '#ffffff', strokeWidth: 4.0, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 78 22 Q 66 17 55 18', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeDasharray: '1.3 1.7' }),
+      // Единый плавный хвост без потери толщины, заходящий глубоко в пасть под клыки
+      h('path', { d: 'M 88 29 C 76 18, 62 15, 47 16', fill: 'none', stroke: '#09090b', strokeWidth: 10.6, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 88 29 C 76 18, 62 15, 47 16', fill: 'none', stroke: '#ffffff', strokeWidth: 7.6, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 86 27 C 75 18, 62 15, 48 16', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.6 1.8' }),
+      h('path', { d: 'M 87 30 C 75 20, 62 17, 48 18', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeDasharray: '1.4 1.8' }),
       // Анатомическая гравюрная голова гадюки с узкой пастью (не перекрывает аватарку)
       h('g', { transform: 'translate(51, 15.5) rotate(-36) scale(1.12)' },
         // Верхняя челюсть и надбровная дуга
