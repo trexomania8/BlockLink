@@ -24,69 +24,75 @@ function RealisticMoltenChain3D() {
   useEffect(() => {
     const cvs = canvasRef.current; if (!cvs) return;
     const ctx = cvs.getContext('2d'); let raf;
-    const drops = [{ y: 0, v: 0.55, r: 3.8 }, { y: 20, v: 0.75, r: 2.4 }];
+    const drops = [{ y: 0, v: 0.55, r: 3.6 }, { y: 20, v: 0.75, r: 2.3 }];
 
-    const drawFlatLink = (x, y, ang, rx, ry, heat) => {
+    const drawChromeOval = (x, y, ang, rx, ry, heat) => {
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.shadowColor = heat > 0.3 ? 'rgba(234,88,12,0.95)' : 'rgba(0,0,0,0.98)';
-      ctx.shadowBlur = heat > 0.3 ? 14 : 7; ctx.shadowOffsetY = heat > 0.3 ? 0 : 4;
+      ctx.shadowColor = heat > 0.4 ? 'rgba(234,88,12,0.9)' : 'rgba(0,0,0,0.75)';
+      ctx.shadowBlur = heat > 0.4 ? 14 : 6; ctx.shadowOffsetY = heat > 0.4 ? 0 : 3;
+      // Внешняя тёмная грань трубы
+      ctx.strokeStyle = heat > 0.5 ? '#7f1d1d' : '#3f3f46';
+      ctx.lineWidth = 5.6; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
+      // Основной хромированный градиент металла
       const g = ctx.createLinearGradient(-rx, -ry, rx, ry);
-      if (heat > 0.5) { g.addColorStop(0, '#991b1b'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#fb923c'); }
-      else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.32, '#71717a'); g.addColorStop(0.7, '#18181b'); g.addColorStop(1, heat > 0 ? '#ea580c' : '#d4d4d8'); }
-      ctx.strokeStyle = '#050507'; ctx.lineWidth = 8.5; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
-      ctx.strokeStyle = g; ctx.lineWidth = 5.2; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
+      if (heat > 0.5) {
+        g.addColorStop(0, '#991b1b'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#fb923c');
+      } else {
+        g.addColorStop(0, '#f4f4f5'); g.addColorStop(0.35, '#a1a1aa'); g.addColorStop(0.7, '#52525b'); g.addColorStop(1, heat > 0 ? '#ea580c' : '#d4d4d8');
+      }
+      ctx.strokeStyle = g; ctx.lineWidth = 4.2; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
+      // Зеркальный хромовый блик по центру трубки (без чёрного контура!)
       ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.strokeStyle = heat > 0.5 ? 'rgba(253,186,116,0.9)' : 'rgba(255,255,255,0.92)';
-      ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-rx * 0.55, -ry * 0.62); ctx.lineTo(rx * 0.55, -ry * 0.62); ctx.stroke();
+      ctx.strokeStyle = heat > 0.5 ? 'rgba(254,215,170,0.9)' : 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 1.4; strokePill(ctx, -rx + 0.5, -ry + 0.5, rx * 2 - 1, ry * 2 - 1, ry);
       ctx.restore();
     };
 
-    const drawEdgeLink = (x, y, ang, len, heat) => {
+    const drawChromeBridge = (x, y, ang, len, heat) => {
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.shadowColor = 'rgba(0,0,0,0.98)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-      const g = ctx.createLinearGradient(-len, -3, len, 3);
-      if (heat > 0.5) { g.addColorStop(0, '#dc2626'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#991b1b'); }
-      else { g.addColorStop(0, '#52525b'); g.addColorStop(0.45, '#f4f4f5'); g.addColorStop(1, '#18181b'); }
-      ctx.strokeStyle = '#050507'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = heat > 0.5 ? '#991b1b' : '#3f3f46'; ctx.lineWidth = 5.4;
       ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
-      ctx.strokeStyle = g; ctx.lineWidth = 4.6;
+      const g = ctx.createLinearGradient(0, -2.5, 0, 2.5);
+      if (heat > 0.5) { g.addColorStop(0, '#fb923c'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#991b1b'); }
+      else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#d4d4d8'); g.addColorStop(1, '#52525b'); }
+      ctx.strokeStyle = g; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
       ctx.restore();
     };
 
     const render = (t) => {
       ctx.clearRect(0, 0, 240, 300); ctx.save(); ctx.translate(120, 108); ctx.rotate(Math.sin(t / 800) * 0.025);
-      // Первый хаотичный моток с чередованием плоских и торцевых звеньев
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * Math.PI * 2;
-        const r = 93 + Math.sin(i * 2.3) * 6;
-        const x = Math.cos(a) * r; const y = Math.sin(a) * (r * 0.92);
-        const tilt = a + Math.PI / 2 + Math.sin(i * 1.7) * 0.25;
-        if (i % 2 === 0) drawFlatLink(x, y, tilt, 14, 7.2, i === 3 ? 0.25 : 0);
-        else drawEdgeLink(x, y, tilt, 11, i === 4 ? 0.25 : 0);
-      }
-      // Второй перехлёстывающийся моток под другим углом ("в разнобой")
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * Math.PI * 2 + 0.4;
-        const r = 87 + Math.cos(i * 1.9) * 7;
-        const x = Math.cos(a) * (r * 0.94); const y = Math.sin(a) * (r * 1.05);
-        const tilt = a + Math.PI / 2 + Math.cos(i * 2.1) * 0.28;
-        if (i % 2 === 1) drawFlatLink(x, y, tilt, 14.5, 7.4, i === 3 ? 0.35 : 0);
-        else drawEdgeLink(x, y, tilt, 11.5, i === 4 ? 0.35 : 0);
-      }
-      // Длинная свисающая оборванная секция цепи (4 переплетённых звена вниз)
-      drawFlatLink(62, 78, 1.42, 13.5, 6.8, 0.2);
-      drawEdgeLink(64, 93, 1.48, 10.5, 0.45);
-      drawFlatLink(66, 109, 1.52, 13.5, 6.8, 0.8);
-      drawEdgeLink(67, 125, 1.55, 10, 0.95);
+      // 2 переплетённых мотка вразнобой: сначала плоские овалы, поверх них перемычки сквозь отверстия
+      [
+        { rxB: 102, ryB: 82, rot: -0.32, n: 12 },
+        { rxB: 83, ryB: 104, rot: 0.35, n: 12 }
+      ].forEach((coil, ci) => {
+        for (let i = 0; i < coil.n; i++) {
+          const a = (i / coil.n) * Math.PI * 2 + coil.rot;
+          const x = Math.cos(a) * coil.rxB; const y = Math.sin(a) * coil.ryB;
+          drawChromeOval(x, y, a + Math.PI / 2 + Math.sin(i + ci) * 0.18, 15, 7.5, i === 2 ? 0.25 : 0);
+        }
+        for (let i = 0; i < coil.n; i++) {
+          const a = ((i + 0.5) / coil.n) * Math.PI * 2 + coil.rot;
+          const x = Math.cos(a) * coil.rxB; const y = Math.sin(a) * coil.ryB;
+          drawChromeBridge(x, y, a + Math.PI / 2, 11, i === 2 ? 0.25 : 0);
+        }
+      });
+      // Длинная свисающая оборванная секция цепи с плавящимся концом
+      drawChromeOval(63, 78, 1.42, 14, 7, 0.2);
+      drawChromeBridge(64, 91, 1.46, 10, 0.45);
+      drawChromeOval(66, 106, 1.52, 14, 7, 0.85);
+      drawChromeBridge(67, 121, 1.55, 9.5, 0.95);
 
       ctx.globalCompositeOperation = 'lighter';
-      const glow = ctx.createRadialGradient(67, 130, 1, 67, 130, 26);
+      const glow = ctx.createRadialGradient(67, 127, 1, 67, 127, 24);
       glow.addColorStop(0, 'rgba(249,115,22,0.98)'); glow.addColorStop(0.5, 'rgba(220,38,38,0.65)'); glow.addColorStop(1, 'rgba(220,38,38,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(67, 130, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(67, 127, 24, 0, Math.PI * 2); ctx.fill();
       drops.forEach(d => {
-        d.y += d.v; if (d.y > 46) d.y = 0; const alpha = 1 - d.y / 46;
-        ctx.fillStyle = `rgba(249,115,22,${alpha})`; ctx.beginPath(); ctx.ellipse(67, 131 + d.y, d.r * alpha, (d.r + 3) * alpha, 0, 0, Math.PI * 2); ctx.fill();
+        d.y += d.v; if (d.y > 44) d.y = 0; const alpha = 1 - d.y / 44;
+        ctx.fillStyle = `rgba(249,115,22,${alpha})`; ctx.beginPath(); ctx.ellipse(67, 128 + d.y, d.r * alpha, (d.r + 3) * alpha, 0, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore(); raf = requestAnimationFrame(render);
     };
@@ -148,25 +154,36 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
     h('div', { className: 'relative z-10 w-full h-full rounded-full overflow-hidden bg-[#141419] border-2 border-zinc-700/90 flex items-center justify-center shadow-lg' },
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
-    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '24s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' },
-      h('circle', { cx: 60, cy: 61, r: 48, fill: 'none', stroke: '#09090b', strokeWidth: 14.5 }),
-      h('circle', { cx: 60, cy: 61, r: 48, fill: 'none', stroke: '#ffffff', strokeWidth: 11.2 }),
-      h('circle', { cx: 60, cy: 61, r: 43.5, fill: 'none', stroke: '#09090b', strokeWidth: 2.8, strokeDasharray: '1.8 2.4' }),
-      ...Array.from({ length: 38 }, (_, i) => {
-        const deg = i * (360 / 38); if (deg > 225 && deg < 292) return null;
-        const rad = (deg * Math.PI) / 180; const x = 60 + Math.cos(rad) * 48.6; const y = 61 + Math.sin(rad) * 48.6;
-        return h('ellipse', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 60})`, rx: 4.5, ry: 2.8, fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25 });
+    frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
+      // Гравюрное тело змеи (утолщается снизу/по бокам и сужается к хвосту справа)
+      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#09090b', strokeWidth: 13.5, strokeLinecap: 'round' }),
+      h('path', { d: 'M 43 17 C 18 24, 9 50, 14 76 C 20 101, 44 112, 68 109 C 93 105, 109 83, 106 56 C 103 33, 86 20, 64 19', fill: 'none', stroke: '#ffffff', strokeWidth: 10.2, strokeLinecap: 'round' }),
+      // Тёмная штриховка внутреннего брюшного края (woodcut shadow)
+      h('path', { d: 'M 45 21 C 23 27, 15 51, 20 74 C 25 96, 46 106, 67 103 C 89 99, 103 80, 100 56 C 98 36, 83 24, 64 22', fill: 'none', stroke: '#09090b', strokeWidth: 3.2, strokeDasharray: '1.2 1.8' }),
+      // Мелкая гравюрная перекрёстная чешуя по всей дуге тела
+      ...Array.from({ length: 64 }, (_, i) => {
+        const t = i / 64;
+        const deg = 258 - t * 320;
+        const rad = (deg * Math.PI) / 180;
+        const r = 48.5 - t * 1.8;
+        const x = 60 + Math.cos(rad) * r; const y = 62 + Math.sin(rad) * r;
+        const sc = 1.15 - t * 0.42;
+        return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90}) scale(${sc.toFixed(2)})`, d: 'M -3.5 0 L 0 -3.2 L 3.5 0 L 0 3.2 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.95 });
       }),
-      h('path', { d: 'M 78 17 Q 65 12 52 16', fill: 'none', stroke: '#09090b', strokeWidth: 8.5, strokeLinecap: 'round' }),
-      h('path', { d: 'M 78 17 Q 65 12 52 16', fill: 'none', stroke: '#ffffff', strokeWidth: 5.5, strokeLinecap: 'round' }),
-      h('g', { transform: 'translate(50, 17) rotate(-24) scale(1.38)' },
-        h('path', { d: 'M -13 3 C -10 -7, 1 -11, 8 -6 L 3 -1 C -2 -4, -7 -2, -11 4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.5 }),
-        h('path', { d: 'M -12 5 C -8 12, 1 13, 7 8 L 3 4 C -2 7, -7 6, -10 3 Z', fill: '#f4f4f5', stroke: '#09090b', strokeWidth: 1.5 }),
-        h('path', { d: 'M 5 -4 L -8 3 L 5 6 Z', fill: '#09090b' }),
-        h('polygon', { points: '4.5,-4.5 6.4,0.9 2.6,-3', fill: '#ffffff' }), h('polygon', { points: '4,6 6,1.2 2.4,4.5', fill: '#ffffff' }),
-        h('path', { d: 'M 3 3 Q 8 8 6 16 M 6 13 L 9.5 15.5', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeLinecap: 'round' }),
-        h('path', { d: 'M 3 3 Q 8 8 6 16 M 6 13 L 9.5 15.5', fill: 'none', stroke: '#ffffff', strokeWidth: 1.0, strokeLinecap: 'round' }),
-        h('ellipse', { cx: -4.5, cy: -4.2, rx: 2.5, ry: 1.5, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.9 })
+      // Сужающийся чешуйчатый хвост справа, входящий прямо в раскрытую пасть
+      h('path', { d: 'M 75 21 Q 64 17 53 19', fill: 'none', stroke: '#09090b', strokeWidth: 6.2, strokeLinecap: 'round' }),
+      h('path', { d: 'M 75 21 Q 64 17 53 19', fill: 'none', stroke: '#ffffff', strokeWidth: 3.8, strokeLinecap: 'round' }),
+      h('path', { d: 'M 73 20.5 L 55 19', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeDasharray: '1.4 1.6' }),
+      // Треугольная голова гадюки сверху по центру с ромбовидной пастью, 2 клыками и волнистым языком
+      h('g', { transform: 'translate(52, 16) rotate(-32) scale(1.28)' },
+        h('polygon', { points: '-13,3 -4,-7 7,-6 2,-1 -8,3', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
+        h('polygon', { points: '-12,4 -3,11 6,7 2,4 -7,5', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
+        h('polygon', { points: '5,-5 -8,3 4,6', fill: '#09090b' }),
+        h('polygon', { points: '4.2,-5.2 5.4,0.6 2.6,-3.5', fill: '#ffffff' }),
+        h('polygon', { points: '1.2,-4.2 2.4,1.2 -0.3,-2.8', fill: '#ffffff' }),
+        h('path', { d: 'M 3 3 C 8 6, 6 11, 9 15 M 8.5 13.5 L 11.5 15.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.7, strokeLinecap: 'round' }),
+        h('path', { d: 'M 3 3 C 8 6, 6 11, 9 15 M 8.5 13.5 L 11.5 15.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.75, strokeLinecap: 'round' }),
+        h('circle', { cx: -3.5, cy: -3.5, r: 1.3, fill: '#09090b' })
       )
     ),    frame === 'molten_chain' && h(RealisticMoltenChain3D),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
