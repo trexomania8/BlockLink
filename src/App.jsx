@@ -88,6 +88,15 @@ function ExternalOverlayApp() {
   return <GameOverlay visible={true} onClose={() => window.close()} profile={st.profile} isOwner={st.isOwner} voiceLevel={st.voiceLevel} inCall={st.inCall} muted={st.muted} friendName={st.friendName} />;
 }
 
+class SafeBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  render() {
+    if (this.state.err) return <div className="min-h-screen bg-[#070709] text-zinc-400 flex items-center justify-center text-xs">Ожидание обновления патча...</div>;
+    return this.props.children;
+  }
+}
+
 export default function App() {
   if (typeof window !== 'undefined' && window.location.hash === '#overlay-hud') {
     document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
@@ -172,12 +181,12 @@ export default function App() {
 
   if (authUser && profile) {
     return (
-      <><MandatoryUpdateGate /><MainApp
+      <><MandatoryUpdateGate /><SafeBoundary><MainApp
         authUser={authUser}
         profile={profile}
         setProfile={setProfile}
         isOwner={authUser.email === OWNER_EMAIL}
-      /></>
+      /></SafeBoundary></>
     );
   }
 
