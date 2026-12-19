@@ -146,20 +146,33 @@ ipcMain.handle('toggle-game-overlay', (_, show) => {
 ipcMain.handle('check-app-update', async () => {
   return new Promise((resolve) => {
     const apiHost = 'api.' + 'github.com';
-    const exeFile = path.join(app.getPath('userData'), 'installed_exe_id.txt');
-    const savedExe = fs.existsSync(exeFile) ? fs.readFileSync(exeFile, 'utf8').trim() : '';
-    https.get({ hostname: apiHost, path: '/repos/trexomania8/BlockLink/releases/tags/v1.0.0?t=' + Date.now(), headers: { 'User-Agent': 'BlockLink-Client', 'Cache-Control': 'no-cache' } }, (res) => {
+    const runFile = path.join(app.getPath('userData'), 'installed_run_id.txt');
+    const savedRun = fs.existsSync(runFile) ? fs.readFileSync(runFile, 'utf8').trim() : '';
+    const opts = (p) => ({ hostname: apiHost, path: p, headers: { 'User-Agent': 'BlockLink-Client', 'Cache-Control': 'no-cache' } });
+    https.get(opts('/repos/trexomania8/BlockLink/actions/workflows/main.yml/runs?status=completed&per_page=8&t=' + Date.now()), (res) => {
       let data = ''; res.on('data', c => { data += c; });
       res.on('end', () => {
         try {
-          const asset = (JSON.parse(data).assets || []).find(a => a.name && a.name.endsWith('.exe'));
-          if (asset) {
-            const curExeId = asset.id + '_' + asset.updated_at; global.__latestExeId = curExeId;
-            if (!savedExe) { fs.writeFileSync(exeFile, curExeId); }
-            else if (savedExe !== curExeId) { return resolve({ updateAvailable: true, mode: 'exe', url: asset.browser_download_url, exeId: curExeId }); }
-          }
-        } catch {}
-        resolve({ updateAvailable: false });
+          const runs = JSON.parse(data).workflow_runs || [];
+          const okRun = runs.find(r => r.conclusion === 'success');
+          if (!okRun) return resolve({ updateAvailable: false });
+          const curId = String(okRun.id);
+          if (!savedRun) { fs.writeFileSync(runFile, curId); return resolve({ updateAvailable: false }); }
+          if (savedRun === curId) return resolve({ updateAvailable: false });
+          https.get(opts('/repos/trexomania8/BlockLink/releases/tags/v1.0.0?t=' + Date.now()), (r2) => {
+            let d2 = ''; r2.on('data', c => { d2 += c; });
+            r2.on('end', () => {
+              try {
+                const asset = (JSON.parse(d2).assets || []).find(a => a.name && a.name.endsWith('.exe'));
+                if (asset) {
+                  global.__latestRunId = curId;
+                  return resolve({ updateAvailable: true, mode: 'exe', url: asset.browser_download_url, exeId: curId, runNumber: okRun.run_number });
+                }
+              } catch {}
+              resolve({ updateAvailable: false });
+            });
+          }).on('error', () => resolve({ updateAvailable: false }));
+        } catch { resolve({ updateAvailable: false }); }
       });
     }).on('error', () => resolve({ updateAvailable: false }));
   });
@@ -172,7 +185,7 @@ ipcMain.handle('apply-hot-update', async (_, sha) => {
 });
 
 ipcMain.handle('download-and-install-update', async (_, downloadUrl, exeId) => {
-  const idToSave = exeId || global.__latestExeId; if (idToSave) try { fs.writeFileSync(path.join(app.getPath('userData'), 'installed_exe_id.txt'), idToSave); } catch {}
+  const idToSave = exeId || global.__latestRunId; if (idToSave) try { fs.writeFileSync(path.join(app.getPath('userData'), 'installed_run_id.txt'), idToSave); } catch {}
   return new Promise((resolve) => {
     const dest = path.join(os.tmpdir(), 'BlockLink-Update-Setup.exe');
     const follow = (u) => {
@@ -289,7 +302,7 @@ function createWindow() {
     mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
   });
   const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
-    const exeFile = path.join(app.getPath('userData'), 'installed_exe_id.txt');
+    const exeFile = path.join(app.getPath('userData'), 'installed_run_id.txt');
     const savedExe = fs.existsSync(exeFile) ? fs.readFileSync(exeFile, 'utf8').trim() : '';
   const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
   if (savedSha) {
