@@ -37,6 +37,13 @@ function autoInstallBridgeToAllFolders() {
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
         for (const f of fs.readdirSync(dir)) { if (f.startsWith('BlockLinkBridge') && f.endsWith('.jar')) fs.unlinkSync(path.join(dir, f)); }
         fs.copyFileSync(srcJar, path.join(dir, 'BlockLinkBridge.jar'));
+        const hasFapi = fs.readdirSync(dir).some(f => f.toLowerCase().includes('fabric-api'));
+        if (!hasFapi && dir.toLowerCase().includes('mods')) {
+          const fapiDest = path.join(dir, 'fabric-api-0.119.2+1.21.4.jar');
+          https.get('https://modrinth.com', (r) => {
+            if (r.statusCode === 200) r.pipe(fs.createWriteStream(fapiDest));
+          }).on('error', () => {});
+        }
       } catch {}
     }
   } catch {}
@@ -80,7 +87,10 @@ ipcMain.handle('toggle-game-overlay', (_, show) => {
 ipcMain.handle('check-app-update', async () => {
   return new Promise((resolve) => {
     const apiHost = 'api.' + 'github.com';
-    const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
+    mainWin.webContents.on('did-fail-load', () => {
+    mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
+  });
+  const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
     const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
     https.get({ hostname: apiHost, path: '/repos/trexomania8/BlockLink/releases/tags/v1.0.0', headers: { 'User-Agent': 'BlockLink-Client' } }, (res) => {
       let data = ''; res.on('data', c => { data += c; });
@@ -147,6 +157,7 @@ bridgeServer.on('error', () => {});
 bridgeServer.listen(25599, '127.0.0.1', () => {});
 
 let lastCursorInGame = null;
+let lastLeftDown = false;
 const psWatcherCode = `
 Add-Type -TypeDefinition '
 using System;
@@ -154,10 +165,14 @@ using System.Text;
 using System.Runtime.InteropServices;
 public class McWinCheck {
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x; public int y; }
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
   [StructLayout(LayoutKind.Sequential)] public struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public POINT ptScreenPos; }
   [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref CURSORINFO pci);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
+  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
   public static string Poll() {
     CURSORINFO ci = new CURSORINFO(); ci.cbSize = Marshal.SizeOf(ci);
     GetCursorInfo(ref ci);
@@ -166,32 +181,61 @@ public class McWinCheck {
     GetWindowText(fg, sb, 256);
     string title = sb.ToString();
     bool isMc = title.IndexOf("Minecraft", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("LWJGL", StringComparison.OrdinalIgnoreCase) >= 0;
-    return (isMc && ci.flags == 0) ? "1" : "0";
+    int inGame = (isMc && ci.flags == 0) ? 1 : 0;
+    int lbtn = ((GetAsyncKeyState(0x01) & 0x8000) != 0) ? 1 : 0;
+    if (isMc) {
+      RECT rc; GetClientRect(fg, out rc);
+      POINT pt = new POINT { x = 0, y = 0 }; ClientToScreen(fg, ref pt);
+      return inGame + "|" + lbtn + "|" + pt.x + "|" + pt.y + "|" + (rc.Right - rc.Left) + "|" + (rc.Bottom - rc.Top) + "|" + ci.ptScreenPos.x + "|" + ci.ptScreenPos.y;
+    }
+    return "0|" + lbtn + "|0|0|0|0|" + ci.ptScreenPos.x + "|" + ci.ptScreenPos.y;
   }
 }'
 while ($true) {
   [Console]::WriteLine([McWinCheck]::Poll())
-  Start-Sleep -Milliseconds 150
+  Start-Sleep -Milliseconds 60
 }
 `;
 const watcherProc = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psWatcherCode], { windowsHide: true });
 watcherProc.stdout.on('data', (buf) => {
-  const val = buf.toString().trim().slice(-1);
-  if (val === '1' || val === '0') {
-    const inGame = (val === '1');
+  const lines = buf.toString().trim().split(/\r?\n/);
+  const last = lines[lines.length - 1] || '';
+  const parts = last.split('|');
+  if (parts.length >= 6) {
+    const inGame = (parts[0] === '1');
+    const lDown = (parts[1] === '1');
+    const x = parseInt(parts[2], 10), y = parseInt(parts[3], 10), w = parseInt(parts[4], 10), hgt = parseInt(parts[5], 10);
+    if (overlayWin && !overlayWin.isDestroyed() && w > 200 && hgt > 200) {
+      const b = overlayWin.getBounds();
+      if (Math.abs(b.x - x) > 1 || Math.abs(b.y - y) > 1 || Math.abs(b.width - w) > 1 || Math.abs(b.height - hgt) > 1) {
+        overlayWin.setBounds({ x, y, width: w, height: hgt });
+      }
+    }
+    const cx = parseInt(parts[6] || '0', 10), cy = parseInt(parts[7] || '0', 10);
+    if (overlayWin && !overlayWin.isDestroyed()) {
+      const ob = overlayWin.getBounds();
+      const overHud = (cx >= ob.x && cx <= ob.x + 380 && cy >= ob.y + ob.height * 0.18 && cy <= ob.y + ob.height * 0.88);
+      overlayWin.setIgnoreMouseEvents(!overHud, { forward: true });
+    }
     if (inGame !== lastCursorInGame) {
       lastCursorInGame = inGame;
       if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('mc-inventory', { inGameActive: inGame });
     }
+    if (inGame && lDown && !lastLeftDown) {
+      if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('mc-inventory', { fallbackClick: Date.now() });
+    }
+    lastLeftDown = lDown;
   }
 });
 app.on('will-quit', () => { try { watcherProc.kill(); } catch {} });
-
 function createWindow() {
   const preloadPath = path.join(__dirname, 'preload.cjs');
   mainWin = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600, backgroundColor: '#070709', autoHideMenuBar: true,
     webPreferences: { ...(fs.existsSync(preloadPath) ? { preload: preloadPath } : {}), nodeIntegration: false, contextIsolation: true, webSecurity: false }
+  });
+  mainWin.webContents.on('did-fail-load', () => {
+    mainWin.loadFile(path.join(__dirname, 'dist', 'index.html'));
   });
   const shaFile = path.join(app.getPath('userData'), 'installed_sha.txt');
   const savedSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim() : '';
