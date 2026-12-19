@@ -156,34 +156,23 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '26s', inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none animate-spin drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]' },
-      // Идеальный круг (r = 49): хвост заходит глубоко внутрь пасти до самой глотки
-      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 58 11.1', fill: 'none', stroke: '#09090b', strokeWidth: 11.8, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 43 14.5 A 49 49 0 1 0 58 11.1', fill: 'none', stroke: '#ffffff', strokeWidth: 8.8, strokeLinecap: 'butt' }),
-      h('path', { d: 'M 44 18 A 45.2 45.2 0 1 0 58 14.8', fill: 'none', stroke: '#09090b', strokeWidth: 2.3, strokeDasharray: '1.3 1.8' }),
-      // Чешуя продолжается на хвосте и внутри пасти за зубами до самого горла
-      ...Array.from({ length: 65 }, (_, i) => {
-        const deg = 248 - (i / 65) * 354;
+      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#09090b', strokeWidth: 11.8 }),
+      h('circle', { cx: 60, cy: 60, r: 49, fill: 'none', stroke: '#ffffff', strokeWidth: 8.8 }),
+      h('circle', { cx: 60, cy: 60, r: 45.2, fill: 'none', stroke: '#09090b', strokeWidth: 2.3, strokeDasharray: '1.3 1.8' }),
+      ...Array.from({ length: 68 }, (_, i) => {
+        const deg = (i / 68) * 360;
         const rad = (deg * Math.PI) / 180;
         const x = 60 + Math.cos(rad) * 49.4; const y = 60 + Math.sin(rad) * 49.4;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90})`, d: 'M -3.1 0 L 0 -2.8 L 3.1 0 L 0 2.8 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.9 });
       }),
-      // Голова гадюки поверх хвоста: хвост виден внутри пасти, а затемнение стоит только в самом конце глотки
       h('g', { transform: 'translate(50, 12) rotate(-14)' },
-        // Узкая чёрная тень в самой глубине глотки, где хвост уходит в горло и замыкает цикл
-        
-        // Утолщённая верхняя челюсть с выраженным надбровным ободком глаза и плавным переходом в шею
         h('path', { d: 'M -17 -1.5 C -12 -6.5, -6 -10.5, 0 -10.5 C 4 -10.5, 8 -9.5, 11.2 -8.4 C 12 -7.2, 10.8 -5.4, 8.6 -5.4 C 3.5 -5.4, 0 -4.8, -4.5 -3.2 C -8.5 -1.8, -12.5 0.5, -16 2.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
-        // Выпуклый надбровный ободок над глазом
         h('path', { d: 'M -7.5 -6.2 C -5.5 -9.2, -1.5 -9.2, 0.5 -6.5', fill: 'none', stroke: '#09090b', strokeWidth: 1.2, strokeLinecap: 'round' }),
-        // Нижняя челюсть (симметрично распахнута вниз с плавным переходом в шею)
         h('path', { d: 'M -15 2.5 C -10 7.5, -2 10, 10.5 8.5 C 11.5 7.4, 10.5 5.6, 8.5 5.6 C 2 5.8, -4 4.5, -11 1.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
-        // Гравюрная штриховка на скуле и челюстях
         h('path', { d: 'M -10 -2.5 L -7 -4.5 M 2 -6.5 L 5 -7.5 M -6 4 L -3 6 M 1 5 L 4 6.8', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
-        // Верхние и нижние клыки поверх видимого внутри пасти хвоста
         h('polygon', { points: '8.2,-5.6 9.6,-1.4 6.2,-5.2', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
         h('polygon', { points: '5.0,-5.3 6.2,-1.6 3.3,-4.9', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
         h('polygon', { points: '8.0,5.8 9.4,1.6 6.2,5.4', fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.5 }),
-        // Выразительный глаз внутри надбровного ободка и длинный раздвоенный язык
         h('ellipse', { cx: -3.5, cy: -6.2, rx: 2.2, ry: 1.3, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85 }),
         h('line', { x1: -3.5, y1: -7.3, x2: -3.5, y2: -5.1, stroke: '#09090b', strokeWidth: 1.0 }),
         h('path', { d: 'M 7 6.2 C 11 8.5, 12 12.5, 15 15 M 13.8 13.6 L 16.6 14.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeLinecap: 'round' }),
