@@ -173,8 +173,9 @@ ipcMain.handle('check-app-update', async () => {
 });
 
 ipcMain.handle('apply-hot-update', async (_, sha) => {
-  if (sha) fs.writeFileSync(path.join(app.getPath('userData'), 'installed_sha.txt'), sha);
-  if (mainWin && !mainWin.isDestroyed()) await mainWin.loadURL('https://trexomania8.' + 'github.io/BlockLink/?v=' + Date.now());
+  try {
+    if (sha) fs.writeFileSync(path.join(app.getPath('userData'), 'installed_sha.txt'), sha);
+  } catch {}
   return { ok: true };
 });
 
