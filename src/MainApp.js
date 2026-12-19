@@ -50,10 +50,8 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const [showInviteCallModal, setShowInviteCallModal] = useState(false);
   const [incomingInvite, setIncomingInvite] = useState(null);
 
-  useEffect(() => {
-    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
-    window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
-  }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
+
+
 
   const isAdmin = isOwner || profile.role === 'admin';
   const [bannedUsers, setBannedUsers] = useState([]);
@@ -293,7 +291,14 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   };
 
   if (profile.bannedUntil && (profile.bannedUntil === 'forever' || profile.bannedUntil > Date.now())) {
-    return h('div', { className: 'h-screen bg-[#070709] text-white flex items-center justify-center p-6' },
+  
+
+  useEffect(() => {
+    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
+  }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
+
+  return h('div', { className: 'h-screen bg-[#070709] text-white flex items-center justify-center p-6' },
       h('div', { className: 'bg-[#111116] border border-red-500/40 rounded-2xl p-8 max-w-md text-center space-y-4' },
         h('div', { className: 'text-red-500 font-bold text-xl' }, 'Аккаунт заблокирован'),
         h('button', { onClick: () => signOut(auth), className: 'w-full bg-white text-black font-semibold py-2 rounded-xl text-sm' }, 'Выйти')
@@ -302,6 +307,16 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   }
 
   const isDesktop = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
+
+  useEffect(() => {
+    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
+  }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
+
+  useEffect(() => {
+    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
+  }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
 
   return h('div', { className: 'h-screen bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none' },
     h('audio', { ref: remoteAudio, autoPlay: true }),
