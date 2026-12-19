@@ -18,6 +18,48 @@ const CROSSHAIRS = [
   { id: 'ring', name: 'Градиент-кольцо' }
 ];
 
+function SmoothVoiceWave60FPS({ inCall, voiceLevel }) {
+  const cvsRef = React.useRef(null);
+  const lvlRef = React.useRef(voiceLevel);
+  const callRef = React.useRef(inCall);
+  lvlRef.current = voiceLevel;
+  callRef.current = inCall;
+
+  useEffect(() => {
+    const cvs = cvsRef.current; if (!cvs) return;
+    const ctx = cvs.getContext('2d'); let raf;
+    const draw = (t) => {
+      ctx.clearRect(0, 0, 240, 100);
+      const active = callRef.current;
+      const v = lvlRef.current || 0;
+      const grad = ctx.createLinearGradient(0, 0, 240, 0);
+      grad.addColorStop(0, '#38bdf8'); grad.addColorStop(0.5, '#818cf8'); grad.addColorStop(1, '#a855f7');
+      [0, 1, 2].forEach(layer => {
+        const amp = active ? Math.max(6, Math.min(40, v * (110 - layer * 24))) : 4;
+        const speed = 0.008 + layer * 0.003;
+        ctx.beginPath();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = layer === 0 ? 4.5 : 2.4;
+        ctx.globalAlpha = 1 - layer * 0.28;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = layer === 0 ? 10 : 0;
+        for (let x = 0; x <= 240; x += 4) {
+          const env = Math.sin((x / 240) * Math.PI);
+          const y = 50 + Math.sin(x * 0.045 + t * speed + layer * 1.4) * amp * env;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return h('canvas', { ref: cvsRef, width: 240, height: 100, className: 'w-full h-full' });
+}
+
 export default function GameOverlay({ visible, onClose, profile, isOwner, voiceLevel, inCall, muted, onToggleMute, onEndCall, friendName, roomId }) {
   const [showSettings, setShowSettings] = useState(false);
   const [opacity, setOpacity] = useState(0.94);
@@ -131,34 +173,8 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
         ),
 
                 h('div', { className: 'h-14 w-28 px-1.5 bg-zinc-950/90 border border-zinc-800/80 rounded-xl flex items-center overflow-hidden' },
-          h('svg', { viewBox: '0 0 120 50', className: 'w-full h-full' },
-            h('defs', null,
-              h('linearGradient', { id: 'ovWave', x1: '0%', y1: '0%', x2: '100%', y2: '0%' },
-                h('stop', { offset: '0%', stopColor: '#38bdf8' }),
-                h('stop', { offset: '50%', stopColor: '#818cf8' }),
-                h('stop', { offset: '100%', stopColor: '#a855f7' })
-              )
-            ),
-            [0, 1, 2].map(layer => {
-              const amp = inCall ? Math.max(3, Math.min(20, voiceLevel * (48 - layer * 10))) : 2;
-              const phase = Date.now() / (140 + layer * 45);
-              const pts = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(x => {
-                const env = Math.sin((x / 120) * Math.PI);
-                const y = 25 + Math.sin(x * 0.09 + phase + layer) * amp * env;
-                return `${x},${y.toFixed(1)}`;
-              }).join(' ');
-              return h('polyline', {
-                key: layer,
-                fill: 'none',
-                stroke: 'url(#ovWave)',
-                strokeWidth: layer === 0 ? 2.6 : 1.5,
-                strokeLinecap: 'round',
-                opacity: 1 - layer * 0.28,
-                points: pts
-              });
-            })
-          )
-        )
+          h(SmoothVoiceWave60FPS, { inCall, voiceLevel })
+        ),
       ),
 
       profile?.showInventory !== false && mcItems.length > 0 && h('div', { className: 'grid grid-cols-3 gap-1 pt-1.5 border-t border-zinc-800 max-w-[210px]' },
