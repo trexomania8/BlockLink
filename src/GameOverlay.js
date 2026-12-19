@@ -107,6 +107,18 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [trailDots, setTrailDots] = useState([]);
   const [mcItems, setMcItems] = useState([]);
   const [inGameActive, setInGameActive] = useState(false);
+  const [skyToast, setSkyToast] = useState(false);
+  const prevInGameRef = React.useRef(false);
+
+  useEffect(() => {
+    if (inGameActive && !prevInGameRef.current) {
+      setSkyToast(true);
+      const t = setTimeout(() => setSkyToast(false), 6000);
+      prevInGameRef.current = true;
+      return () => clearTimeout(t);
+    }
+    if (!inGameActive) prevInGameRef.current = false;
+  }, [inGameActive]);
   const lastHitRef = React.useRef(null);
 
   useEffect(() => { const t = setInterval(() => { if (window.__lastMcInvTs && Date.now() - window.__lastMcInvTs > 1500) { window.__lastMcInvTs = 0; setMcItems([]); } }, 1000); return () => clearInterval(t); }, []);
@@ -145,6 +157,10 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       }
     `),
     
+    skyToast && h('div', {
+      className: 'fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 py-2 rounded-xl bg-[#09090D]/95 border border-purple-500/60 shadow-[0_0_25px_rgba(168,85,247,0.45)] text-xs font-semibold text-white flex items-center gap-2 backdrop-blur-md animate-bounce'
+    }, '🌌 Нажмите F3 + T в игре для прорисовки скайбокса'),
+
     trailEnabled && !inGameActive && trailDots.map((d, idx) => h('div', {
       key: d.id,
       style: { left: d.x - 4 + 'px', top: d.y - 4 + 'px', opacity: (idx + 1) / trailDots.length * 0.7, transform: `scale(${(idx + 1) / trailDots.length})` },
@@ -214,7 +230,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
           h('div', { className: 'grid grid-cols-2 gap-1' },
             SKY_TINTS.map(st => h('button', {
               key: st.id,
-              onClick: () => { setSkyTint(st.id); window.electronAPI?.setMinecraftSky?.(st.id); },
+              onClick: () => { setSkyTint(st.id); window.electronAPI?.setMinecraftSky?.(st.id); if (st.id !== 'none') { setSkyToast(true); setTimeout(() => setSkyToast(false), 6000); } },
               className: `px-2 py-1 rounded text-[10px] border ${skyTint === st.id ? 'bg-purple-600/30 border-purple-400 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400'}`
             }, st.name))
           )
