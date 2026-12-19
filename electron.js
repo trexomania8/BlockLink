@@ -221,7 +221,7 @@ watcherProc.stdout.on('data', (buf) => {
     const cx = parseInt(parts[6] || '0', 10), cy = parseInt(parts[7] || '0', 10);
     if (overlayWin && !overlayWin.isDestroyed()) {
       const ob = overlayWin.getBounds();
-      const overHud = (cx >= ob.x && cx <= ob.x + 380 && cy >= ob.y + ob.height * 0.18 && cy <= ob.y + ob.height * 0.88);
+      const overHud = (cx >= ob.x && cx <= ob.x + 520 && cy >= ob.y + ob.height * 0.12 && cy <= ob.y + ob.height * 0.94);
       overlayWin.setIgnoreMouseEvents(!overHud, { forward: true });
     }
     if (inGame !== lastCursorInGame) {
