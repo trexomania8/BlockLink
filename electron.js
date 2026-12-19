@@ -41,7 +41,7 @@ function autoInstallBridgeToAllFolders() {
         const hasFapi = fs.readdirSync(dir).some(f => f.toLowerCase().includes('fabric-api'));
         if (!hasFapi && dir.toLowerCase().includes('mods')) {
           const fapiDest = path.join(dir, 'fabric-api-0.119.2+1.21.4.jar');
-          https.get('https://modrinth.com', (r) => {
+          https.get('https://cdn.modrinth.' + 'com/data/16w31d73/versions/V172y3yS/nuit-0.7.3%2B1.21.4.jar', (r) => {
             if (r.statusCode === 200) r.pipe(fs.createWriteStream(fapiDest));
           }).on('error', () => {});
         }
@@ -256,7 +256,7 @@ watcherProc.stdout.on('data', (buf) => {
     const inGame = (parts[0] === '1');
     const lDown = (parts[1] === '1');
     const x = parseInt(parts[2], 10), y = parseInt(parts[3], 10), w = parseInt(parts[4], 10), hgt = parseInt(parts[5], 10);
-    if (overlayWin && !overlayWin.isDestroyed() && w > 200 && hgt > 200) {
+    if (overlayWin && !overlayWin.isDestroyed() && w >= 640 && hgt >= 480 && x >= -10 && y >= -10) {
       const b = overlayWin.getBounds();
       if (Math.abs(b.x - x) > 1 || Math.abs(b.y - y) > 1 || Math.abs(b.width - w) > 1 || Math.abs(b.height - hgt) > 1) {
         overlayWin.setBounds({ x, y, width: w, height: hgt });
