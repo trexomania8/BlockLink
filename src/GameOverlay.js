@@ -24,16 +24,16 @@ function HitSparksPhysicsCanvas({ burstKey }) {
 
   useEffect(() => {
     if (!burstKey) return;
-    const cx = window.innerWidth / 2 - 1;
-    const cy = window.innerHeight / 2 + 1;
+    const cx = window.innerWidth / 2 - 2;
+    const cy = window.innerHeight / 2;
     const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#a855f7', '#c084fc'];
-    for (let i = 0; i < 42; i++) {
-      const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84 + (Math.random() - 0.5) * 0.6;
-      const spd = 2.4 + Math.random() * 6.8;
+    for (let i = 0; i < 45; i++) {
       particlesRef.current.push({
-        x: cx + (Math.random() - 0.5) * 6, y: cy + (Math.random() - 0.5) * 6,
-        px: cx, py: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
-        r: 2.4 + Math.random() * 2.6, life: 1.0, decay: 0.015 + Math.random() * 0.012,
+        x: cx + (Math.random() - 0.5) * 4, y: cy + (Math.random() - 0.5) * 4,
+        px: cx, py: cy,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: -0.6 - Math.random() * 1.4,
+        r: 2.3 + Math.random() * 2.4, life: 1.0, decay: 0.0065 + Math.random() * 0.004,
         color: colors[i % colors.length]
       });
     }
@@ -50,10 +50,10 @@ function HitSparksPhysicsCanvas({ burstKey }) {
         ctx.globalCompositeOperation = 'lighter';
         for (let i = list.length - 1; i >= 0; i--) {
           const p = list[i]; p.px = p.x; p.py = p.y;
-          p.vx *= 0.985; p.vy += 0.34; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
-          if (p.life <= 0) { list.splice(i, 1); continue; }
-          ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, p.life);
-          ctx.lineWidth = p.r * p.life; ctx.lineCap = 'round';
+          p.vx *= 0.992; p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+          if (p.life <= 0 || p.y > cvs.height - 4) { list.splice(i, 1); continue; }
+          ctx.strokeStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.2));
+          ctx.lineWidth = Math.max(0.9, p.r * p.life); ctx.lineCap = 'round';
           ctx.shadowColor = p.color; ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
         }
@@ -151,7 +151,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed w-2.5 h-2.5 rounded-full bg-gradient-to-r from-sky-400 to-purple-500 pointer-events-none z-40'
     })),
     crosshair !== 'none' && inGameActive && h('div', {
-      className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center [transform:translate(-1px,1px)]'
+      className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center [transform:translate(-2px,0px)]'
     },
       crosshair === 'dot' && h('div', { className: 'w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-sky-400 to-purple-500 shadow-[0_0_10px_#38bdf8]' }),
       crosshair === 'cross' && h('div', { className: 'relative w-[42px] h-[42px] flex items-center justify-center' },
