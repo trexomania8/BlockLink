@@ -142,6 +142,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [trailDots, setTrailDots] = useState([]);
   const [mcItems, setMcItems] = useState([]);
   const [inGameActive, setInGameActive] = useState(false);
+  const [yOffset, setYOffset] = useState(11);
   const [skyToast, setSkyToast] = useState(false);
   const prevInGameRef = React.useRef(false);
 
@@ -161,16 +162,17 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   useEffect(() => {
     if (!window.electronAPI?.onMcInventory) return;
     return window.electronAPI.onMcInventory((data) => {
-      if (typeof data?.inGameActive === 'boolean') setInGameActive(data.inGameActive);
+      if (typeof data?.inGameActive === 'boolean') { setInGameActive(prev => { if (data.inGameActive && !prev) window.__enteredWorldTs = Date.now(); return data.inGameActive; }); }
+      if (typeof data?.crosshairYOffset === 'number') setYOffset(data.crosshairYOffset);
       if (Array.isArray(data?.items)) { setMcItems(data.items); window.__lastMcInvTs = Date.now(); }
       if (typeof data?.hitId === 'number') {
         window.__lastModHitTs = Date.now();
-        if (lastHitRef.current !== null && data.hitId > lastHitRef.current) setBurstKey(Date.now() + Math.random());
+        if (lastHitRef.current !== null && data.hitId > lastHitRef.current) if (!window.__enteredWorldTs || Date.now() - window.__enteredWorldTs > 500) setBurstKey(Date.now() + Math.random());
         lastHitRef.current = data.hitId;
       } else if (data?.fallbackClick && (!window.__lastModHitTs || Date.now() - window.__lastModHitTs > 3000)) {
-        setBurstKey(Date.now() + Math.random());
+        if (!window.__enteredWorldTs || Date.now() - window.__enteredWorldTs > 500) setBurstKey(Date.now() + Math.random());
       } else if (data?.fallbackClick && (!window.__lastModHitTs || Date.now() - window.__lastModHitTs > 3000)) {
-        setBurstKey(Date.now() + Math.random());
+        if (!window.__enteredWorldTs || Date.now() - window.__enteredWorldTs > 500) setBurstKey(Date.now() + Math.random());
       }
     });
   }, []);
@@ -205,7 +207,7 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
       className: 'fixed w-2.5 h-2.5 rounded-full bg-gradient-to-r from-sky-400 to-purple-500 pointer-events-none z-40'
     })),
     crosshair !== 'none' && inGameActive && h('div', {
-      className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center '
+      style: { transform: 	ranslateY(px) }, style: { transform: 	ranslateY(px) }, className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center'
     },
       crosshair === 'dot' && h('div', { className: 'w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-sky-400 to-purple-500 shadow-[0_0_10px_#38bdf8]' }),
       crosshair === 'cross' && h('div', { className: 'relative w-[46px] h-[46px] flex items-center justify-center' },

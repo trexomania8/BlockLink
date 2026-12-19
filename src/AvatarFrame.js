@@ -63,7 +63,7 @@ function RealisticMoltenChain3D({ pad = 16 }) {
     };
 
     const render = (t) => {
-      ctx.clearRect(0, 0, 240, 300); ctx.save(); ctx.translate(120, 108); ctx.rotate(Math.sin(t / 800) * 0.025);
+      ctx.clearRect(0, 0, 240, 300); ctx.save(); ctx.translate(120, 120); ctx.rotate(Math.sin(t / 800) * 0.025);
       // 2 переплетённых мотка вразнобой: сначала плоские овалы, поверх них перемычки сквозь отверстия
       [
         { rxB: 102, ryB: 82, rot: -0.32, n: 12 },
@@ -98,7 +98,7 @@ function RealisticMoltenChain3D({ pad = 16 }) {
     };
     raf = requestAnimationFrame(render); return () => cancelAnimationFrame(raf);
   }, []);
-  return h('canvas', { ref: canvasRef, width: 240, height: 300, style: { inset: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 2) + 'px)' }, className: 'absolute z-20 pointer-events-none' });
+  return h('canvas', { ref: canvasRef, width: 240, height: 300, style: { left: -pad + 'px', top: -pad + 'px', width: 'calc(100% + ' + (pad * 2) + 'px)', height: 'calc(100% + ' + (pad * 4) + 'px)' }, className: 'absolute z-20 pointer-events-none' });
 }
 function RealisticLightning3D({ pad = 16 }) {
   const cvsRef = useRef(null);
@@ -170,7 +170,7 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       // Голова гадюки поверх хвоста: хвост виден внутри пасти, а затемнение стоит только в самом конце глотки
       h('g', { transform: 'translate(50, 12) rotate(-14)' },
         // Узкая чёрная тень в самой глубине глотки, где хвост уходит в горло и замыкает цикл
-        h('path', { d: 'M -9 -3 C -5 -5, -3 -2, -3 0 C -3 2, -5 5, -9 3 Z', fill: '#09090b' }),
+        
         // Утолщённая верхняя челюсть с выраженным надбровным ободком глаза и плавным переходом в шею
         h('path', { d: 'M -17 -1.5 C -12 -6.5, -6 -10.5, 0 -10.5 C 4 -10.5, 8 -9.5, 11.2 -8.4 C 12 -7.2, 10.8 -5.4, 8.6 -5.4 C 3.5 -5.4, 0 -4.8, -4.5 -3.2 C -8.5 -1.8, -12.5 0.5, -16 2.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.35, strokeLinejoin: 'round' }),
         // Выпуклый надбровный ободок над глазом
