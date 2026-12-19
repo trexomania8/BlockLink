@@ -24,39 +24,75 @@ function RealisticMoltenChain3D() {
   useEffect(() => {
     const cvs = canvasRef.current; if (!cvs) return;
     const ctx = cvs.getContext('2d'); let raf;
-    const drops = [{ y: 0, v: 0.5, r: 3.6 }, { y: 18, v: 0.7, r: 2.3 }];
-    const drawLink = (x, y, ang, rx, ry, heat) => {
+    const drops = [{ y: 0, v: 0.55, r: 3.8 }, { y: 20, v: 0.75, r: 2.4 }];
+
+    const drawFlatLink = (x, y, ang, rx, ry, heat) => {
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
       ctx.shadowColor = heat > 0.3 ? 'rgba(234,88,12,0.95)' : 'rgba(0,0,0,0.98)';
       ctx.shadowBlur = heat > 0.3 ? 14 : 7; ctx.shadowOffsetY = heat > 0.3 ? 0 : 4;
       const g = ctx.createLinearGradient(-rx, -ry, rx, ry);
-      if (heat > 0.5) { g.addColorStop(0, '#7f1d1d'); g.addColorStop(0.45, '#dc2626'); g.addColorStop(1, '#f97316'); }
-      else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, '#71717a'); g.addColorStop(0.68, '#09090b'); g.addColorStop(1, heat > 0 ? '#ea580c' : '#d4d4d8'); }
-      ctx.strokeStyle = '#050507'; ctx.lineWidth = 8; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
-      ctx.strokeStyle = g; ctx.lineWidth = 5; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
+      if (heat > 0.5) { g.addColorStop(0, '#991b1b'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#fb923c'); }
+      else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.32, '#71717a'); g.addColorStop(0.7, '#18181b'); g.addColorStop(1, heat > 0 ? '#ea580c' : '#d4d4d8'); }
+      ctx.strokeStyle = '#050507'; ctx.lineWidth = 8.5; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
+      ctx.strokeStyle = g; ctx.lineWidth = 5.2; strokePill(ctx, -rx, -ry, rx * 2, ry * 2, ry);
       ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.strokeStyle = heat > 0.5 ? 'rgba(251,146,60,0.95)' : 'rgba(255,255,255,0.9)';
+      ctx.strokeStyle = heat > 0.5 ? 'rgba(253,186,116,0.9)' : 'rgba(255,255,255,0.92)';
       ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-rx * 0.55, -ry * 0.62); ctx.lineTo(rx * 0.55, -ry * 0.62); ctx.stroke();
       ctx.restore();
     };
+
+    const drawEdgeLink = (x, y, ang, len, heat) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.shadowColor = 'rgba(0,0,0,0.98)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+      const g = ctx.createLinearGradient(-len, -3, len, 3);
+      if (heat > 0.5) { g.addColorStop(0, '#dc2626'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#991b1b'); }
+      else { g.addColorStop(0, '#52525b'); g.addColorStop(0.45, '#f4f4f5'); g.addColorStop(1, '#18181b'); }
+      ctx.strokeStyle = '#050507'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
+      ctx.strokeStyle = g; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
+      ctx.restore();
+    };
+
     const render = (t) => {
-      ctx.clearRect(0, 0, 240, 288); ctx.save(); ctx.translate(120, 112); ctx.rotate(Math.sin(t / 750) * 0.03);
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 - 0.35; drawLink(Math.cos(a) * 102, Math.sin(a) * 80, a + Math.PI / 2, 16, 8, (i === 2) ? 0.25 : 0); }
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + 0.32; drawLink(Math.cos(a) * 82, Math.sin(a) * 103, a + Math.PI / 2, 16, 8, i === 2 ? 0.35 : 0); }
-      drawLink(64, 82, 1.38, 14.5, 7.2, 0.25); drawLink(67, 104, 1.5, 14, 7, 0.9);
+      ctx.clearRect(0, 0, 240, 300); ctx.save(); ctx.translate(120, 108); ctx.rotate(Math.sin(t / 800) * 0.025);
+      // Первый хаотичный моток с чередованием плоских и торцевых звеньев
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2;
+        const r = 93 + Math.sin(i * 2.3) * 6;
+        const x = Math.cos(a) * r; const y = Math.sin(a) * (r * 0.92);
+        const tilt = a + Math.PI / 2 + Math.sin(i * 1.7) * 0.25;
+        if (i % 2 === 0) drawFlatLink(x, y, tilt, 14, 7.2, i === 3 ? 0.25 : 0);
+        else drawEdgeLink(x, y, tilt, 11, i === 4 ? 0.25 : 0);
+      }
+      // Второй перехлёстывающийся моток под другим углом ("в разнобой")
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2 + 0.4;
+        const r = 87 + Math.cos(i * 1.9) * 7;
+        const x = Math.cos(a) * (r * 0.94); const y = Math.sin(a) * (r * 1.05);
+        const tilt = a + Math.PI / 2 + Math.cos(i * 2.1) * 0.28;
+        if (i % 2 === 1) drawFlatLink(x, y, tilt, 14.5, 7.4, i === 3 ? 0.35 : 0);
+        else drawEdgeLink(x, y, tilt, 11.5, i === 4 ? 0.35 : 0);
+      }
+      // Длинная свисающая оборванная секция цепи (4 переплетённых звена вниз)
+      drawFlatLink(62, 78, 1.42, 13.5, 6.8, 0.2);
+      drawEdgeLink(64, 93, 1.48, 10.5, 0.45);
+      drawFlatLink(66, 109, 1.52, 13.5, 6.8, 0.8);
+      drawEdgeLink(67, 125, 1.55, 10, 0.95);
+
       ctx.globalCompositeOperation = 'lighter';
-      const glow = ctx.createRadialGradient(68, 116, 1, 68, 116, 24);
-      glow.addColorStop(0, 'rgba(249,115,22,0.98)'); glow.addColorStop(0.5, 'rgba(220,38,38,0.6)'); glow.addColorStop(1, 'rgba(220,38,38,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(68, 116, 24, 0, Math.PI * 2); ctx.fill();
+      const glow = ctx.createRadialGradient(67, 130, 1, 67, 130, 26);
+      glow.addColorStop(0, 'rgba(249,115,22,0.98)'); glow.addColorStop(0.5, 'rgba(220,38,38,0.65)'); glow.addColorStop(1, 'rgba(220,38,38,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(67, 130, 26, 0, Math.PI * 2); ctx.fill();
       drops.forEach(d => {
-        d.y += d.v; if (d.y > 42) d.y = 0; const alpha = 1 - d.y / 42;
-        ctx.fillStyle = `rgba(249,115,22,${alpha})`; ctx.beginPath(); ctx.ellipse(68, 117 + d.y, d.r * alpha, (d.r + 2.5) * alpha, 0, 0, Math.PI * 2); ctx.fill();
+        d.y += d.v; if (d.y > 46) d.y = 0; const alpha = 1 - d.y / 46;
+        ctx.fillStyle = `rgba(249,115,22,${alpha})`; ctx.beginPath(); ctx.ellipse(67, 131 + d.y, d.r * alpha, (d.r + 3) * alpha, 0, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore(); raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render); return () => cancelAnimationFrame(raf);
   }, []);
-  return h('canvas', { ref: canvasRef, width: 240, height: 288, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+56px)] z-20 pointer-events-none' });
+  return h('canvas', { ref: canvasRef, width: 240, height: 300, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+64px)] z-20 pointer-events-none' });
 }
 function RealisticLightning3D() {
   const cvsRef = useRef(null);
@@ -113,28 +149,26 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
       h(PixelPlayerHead, { isOwner, avatarUrl: profile?.avatarUrl, eyeColor: profile?.eyeColor })
     ),
     frame === 'uroboros' && h('svg', { viewBox: '0 0 120 120', style: { animationDuration: '24s' }, className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-20 pointer-events-none animate-spin drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]' },
-      h('circle', { cx: 60, cy: 61, r: 48.5, fill: 'none', stroke: '#09090b', strokeWidth: 12 }),
-      h('circle', { cx: 60, cy: 61, r: 48.5, fill: 'none', stroke: '#ffffff', strokeWidth: 9.2 }),
-      h('circle', { cx: 60, cy: 61, r: 44.6, fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeDasharray: '1.4 2.1' }),
-      ...Array.from({ length: 56 }, (_, i) => {
-        const deg = i * (360 / 56); if (deg > 235 && deg < 282) return null;
-        const rad = (deg * Math.PI) / 180; const x = 60 + Math.cos(rad) * 49.4; const y = 61 + Math.sin(rad) * 49.4;
-        return h('ellipse', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 65})`, rx: 3.3, ry: 2.1, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.95 });
+      h('circle', { cx: 60, cy: 61, r: 48, fill: 'none', stroke: '#09090b', strokeWidth: 14.5 }),
+      h('circle', { cx: 60, cy: 61, r: 48, fill: 'none', stroke: '#ffffff', strokeWidth: 11.2 }),
+      h('circle', { cx: 60, cy: 61, r: 43.5, fill: 'none', stroke: '#09090b', strokeWidth: 2.8, strokeDasharray: '1.8 2.4' }),
+      ...Array.from({ length: 38 }, (_, i) => {
+        const deg = i * (360 / 38); if (deg > 225 && deg < 292) return null;
+        const rad = (deg * Math.PI) / 180; const x = 60 + Math.cos(rad) * 48.6; const y = 61 + Math.sin(rad) * 48.6;
+        return h('ellipse', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 60})`, rx: 4.5, ry: 2.8, fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25 });
       }),
-      h('path', { d: 'M 74 16 Q 63 12 53 15', fill: 'none', stroke: '#09090b', strokeWidth: 6.5, strokeLinecap: 'round' }),
-      h('path', { d: 'M 74 16 Q 63 12 53 15', fill: 'none', stroke: '#ffffff', strokeWidth: 4.3, strokeLinecap: 'round' }),
-      h('g', { transform: 'translate(52, 16) rotate(-26)' },
-        h('path', { d: 'M -13 3 C -10 -7, 1 -11, 8 -6 L 3 -1 C -2 -4, -7 -2, -11 4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.4 }),
-        h('path', { d: 'M -12 5 C -8 12, 1 13, 7 8 L 3 4 C -2 7, -7 6, -10 3 Z', fill: '#f4f4f5', stroke: '#09090b', strokeWidth: 1.4 }),
+      h('path', { d: 'M 78 17 Q 65 12 52 16', fill: 'none', stroke: '#09090b', strokeWidth: 8.5, strokeLinecap: 'round' }),
+      h('path', { d: 'M 78 17 Q 65 12 52 16', fill: 'none', stroke: '#ffffff', strokeWidth: 5.5, strokeLinecap: 'round' }),
+      h('g', { transform: 'translate(50, 17) rotate(-24) scale(1.38)' },
+        h('path', { d: 'M -13 3 C -10 -7, 1 -11, 8 -6 L 3 -1 C -2 -4, -7 -2, -11 4 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.5 }),
+        h('path', { d: 'M -12 5 C -8 12, 1 13, 7 8 L 3 4 C -2 7, -7 6, -10 3 Z', fill: '#f4f4f5', stroke: '#09090b', strokeWidth: 1.5 }),
         h('path', { d: 'M 5 -4 L -8 3 L 5 6 Z', fill: '#09090b' }),
-        h('polygon', { points: '4.5,-4.5 6.2,0.8 2.8,-3', fill: '#ffffff' }), h('polygon', { points: '4,6 5.8,1.2 2.5,4.5', fill: '#ffffff' }),
-        h('path', { d: 'M 3 3 Q 8 8 6 15 M 6 12 L 9 14.5', fill: 'none', stroke: '#09090b', strokeWidth: 2, strokeLinecap: 'round' }),
-        h('path', { d: 'M 3 3 Q 8 8 6 15 M 6 12 L 9 14.5', fill: 'none', stroke: '#ffffff', strokeWidth: 0.9, strokeLinecap: 'round' }),
-        h('ellipse', { cx: -4.5, cy: -4.2, rx: 2.3, ry: 1.4, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.85 }),
-        h('line', { x1: -4.5, y1: -5.4, x2: -4.5, y2: -3, stroke: '#09090b', strokeWidth: 1 })
+        h('polygon', { points: '4.5,-4.5 6.4,0.9 2.6,-3', fill: '#ffffff' }), h('polygon', { points: '4,6 6,1.2 2.4,4.5', fill: '#ffffff' }),
+        h('path', { d: 'M 3 3 Q 8 8 6 16 M 6 13 L 9.5 15.5', fill: 'none', stroke: '#09090b', strokeWidth: 2.2, strokeLinecap: 'round' }),
+        h('path', { d: 'M 3 3 Q 8 8 6 16 M 6 13 L 9.5 15.5', fill: 'none', stroke: '#ffffff', strokeWidth: 1.0, strokeLinecap: 'round' }),
+        h('ellipse', { cx: -4.5, cy: -4.2, rx: 2.5, ry: 1.5, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.9 })
       )
-    ),
-    frame === 'molten_chain' && h(RealisticMoltenChain3D),
+    ),    frame === 'molten_chain' && h(RealisticMoltenChain3D),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
