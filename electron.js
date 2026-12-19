@@ -110,6 +110,7 @@ ipcMain.handle('set-minecraft-sky', async (_, mode) => {
       fs.writeFileSync(path.join(packDir, 'pack.mcmeta'), '{"pack":{"pack_format":34,"description":"BlockLink 3D Skybox"}}');
       fs.writeFileSync(path.join(ofDir, 'sky1.properties'), 'source=./sky1.png\nblend=replace\nfade=false\n');
       fs.writeFileSync(path.join(fsbDir, 'overworld.json'), '{"schemaVersion":2,"type":"single-sprite-square-textured","texture":"fabricskyboxes:sky/sky1.png","blend":{"type":"replace"},"properties":{"fade":{"alwaysOn":true}}}');
+      fs.writeFileSync(path.join(envDir, 'clouds.png'), emptyPng);
       if (mode === 'purple') fs.writeFileSync(path.join(envDir, 'sun.png'), emptyPng);
       if (imgBuf) { fs.writeFileSync(path.join(ofDir, 'sky1.png'), imgBuf); fs.writeFileSync(path.join(fsbDir, 'sky1.png'), imgBuf); }
       const optFile = path.join(path.dirname(rpRoot), 'options.txt');
@@ -275,6 +276,13 @@ watcherProc.stdout.on('data', (buf) => {
       const ob = overlayWin.getBounds();
       const overHud = (cx >= ob.x && cx <= ob.x + 520 && cy >= ob.y + ob.height * 0.12 && cy <= ob.y + ob.height * 0.94);
       overlayWin.setIgnoreMouseEvents(!overHud, { forward: true });
+    }
+    if (overlayWin && !overlayWin.isDestroyed() && w >= 400 && hgt >= 300) {
+      const dip = screen.screenToDipRect(overlayWin, { x, y, width: w, height: hgt });
+      const b = overlayWin.getBounds();
+      if (Math.abs(b.x - dip.x) > 1 || Math.abs(b.y - dip.y) > 1 || Math.abs(b.width - dip.width) > 1 || Math.abs(b.height - dip.height) > 1) {
+        overlayWin.setBounds(dip);
+      }
     }
     if (inGame !== lastCursorInGame) {
       lastCursorInGame = inGame;
