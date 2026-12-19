@@ -70,12 +70,13 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [trailDots, setTrailDots] = useState([]);
   const [mcItems, setMcItems] = useState([]);
   const [inGameActive, setInGameActive] = useState(false);
+  useEffect(() => { const t = setInterval(() => { if (window.__lastMcInvTs && Date.now() - window.__lastMcInvTs > 1500) { window.__lastMcInvTs = 0; setMcItems([]); } }, 1000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
     if (!window.electronAPI?.onMcInventory) return;
     return window.electronAPI.onMcInventory((data) => {
       if (typeof data?.inGameActive === 'boolean') setInGameActive(data.inGameActive);
-      if (Array.isArray(data?.items)) setMcItems(data.items);
+      if (Array.isArray(data?.items)) { setMcItems(data.items); window.__lastMcInvTs = Date.now(); }
     });
   }, []);
 

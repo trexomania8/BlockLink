@@ -55,11 +55,20 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
 
   useEffect(() => {
     if (!window.electronAPI?.onMcInventory) return;
-    return window.electronAPI.onMcInventory((data) => {
+    let lastTs = 0;
+    const unsub = window.electronAPI.onMcInventory((data) => {
       if (Array.isArray(data?.items)) {
+        lastTs = Date.now();
         setProfile(prev => prev ? { ...prev, inventory: data.items } : prev);
       }
     });
+    const t = setInterval(() => {
+      if (lastTs > 0 && Date.now() - lastTs > 1500) {
+        lastTs = 0;
+        setProfile(prev => prev ? { ...prev, inventory: [] } : prev);
+      }
+    }, 1000);
+    return () => { clearInterval(t); if (typeof unsub === 'function') unsub(); };
   }, []);
 
   const isAdmin = isOwner || profile.role === 'admin';
