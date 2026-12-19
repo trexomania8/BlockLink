@@ -80,23 +80,27 @@ function MandatoryUpdateGate() {
   );
 }
 function ExternalOverlayApp() {
-  const [st, setSt] = useState({ voiceLevel: 0, inCall: false, muted: false, friendName: 'Игрок', profile: { nickname: 'Игрок', avatarFrame: 'uroboros' }, isOwner: false });
+  const [st, setSt] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('blocklink_overlay_profile') || 'null');
+      if (saved?.profile) return { voiceLevel: 0, inCall: false, muted: false, friendName: 'Игрок', profile: saved.profile, isOwner: Boolean(saved.isOwner) };
+    } catch {}
+    return { voiceLevel: 0, inCall: false, muted: false, friendName: 'Игрок', profile: { nickname: 'Игрок', avatarFrame: 'none' }, isOwner: false };
+  });
+
   useEffect(() => {
-    if (!window.electronAPI?.onOverlayState) return;
-    return window.electronAPI.onOverlayState((d) => setSt(prev => ({ ...prev, ...d })));
+    const onStorage = (e) => {
+      if (e.key === 'blocklink_overlay_profile' && e.newValue) {
+        try { const parsed = JSON.parse(e.newValue); if (parsed?.profile) setSt(prev => ({ ...prev, profile: parsed.profile, isOwner: Boolean(parsed.isOwner) })); } catch {}
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    const unsub = window.electronAPI?.onOverlayState?.((d) => setSt(prev => ({ ...prev, ...d })));
+    return () => { window.removeEventListener('storage', onStorage); if (typeof unsub === 'function') unsub(); };
   }, []);
+
   return <GameOverlay visible={true} onClose={() => window.close()} profile={st.profile} isOwner={st.isOwner} voiceLevel={st.voiceLevel} inCall={st.inCall} muted={st.muted} friendName={st.friendName} />;
 }
-
-class SafeBoundary extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
-  static getDerivedStateFromError(err) { return { err }; }
-  render() {
-    if (this.state.err) return <div className="min-h-screen bg-[#070709] text-zinc-400 flex items-center justify-center text-xs">Ожидание обновления патча...</div>;
-    return this.props.children;
-  }
-}
-
 export default function App() {
   if (typeof window !== 'undefined' && window.location.hash === '#overlay-hud') {
     document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';

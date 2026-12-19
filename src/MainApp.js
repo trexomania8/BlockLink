@@ -294,7 +294,8 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   
 
   useEffect(() => {
-    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    try { localStorage.setItem('blocklink_overlay_profile', JSON.stringify({ profile, isOwner })); } catch {}
+    if (!window.electronAPI?.sendOverlayState) return;
     window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
   }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
 
@@ -309,12 +310,14 @@ export default function MainApp({ authUser, profile, setProfile, isOwner }) {
   const isDesktop = typeof window !== 'undefined' && (Boolean(window.electronAPI) || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:');
 
   useEffect(() => {
-    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    try { localStorage.setItem('blocklink_overlay_profile', JSON.stringify({ profile, isOwner })); } catch {}
+    if (!window.electronAPI?.sendOverlayState) return;
     window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
   }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
 
   useEffect(() => {
-    if (!overlayEnabled || !window.electronAPI?.sendOverlayState) return;
+    try { localStorage.setItem('blocklink_overlay_profile', JSON.stringify({ profile, isOwner })); } catch {}
+    if (!window.electronAPI?.sendOverlayState) return;
     window.electronAPI.sendOverlayState({ voiceLevel, inCall, muted, friendName: activeChat?.title || 'Игрок', profile, isOwner });
   }, [overlayEnabled, voiceLevel, inCall, muted, activeChat?.title, profile, isOwner]);
 
