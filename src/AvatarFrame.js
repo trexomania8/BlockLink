@@ -170,22 +170,32 @@ export function AnimatedAvatar({ profile, isOwner, size = 48, voiceLevel = 0 }) 
         const sc = 1.15 - t * 0.42;
         return h('path', { key: i, transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg + 90}) scale(${sc.toFixed(2)})`, d: 'M -3.5 0 L 0 -3.2 L 3.5 0 L 0 3.2 Z', fill: 'none', stroke: '#09090b', strokeWidth: 0.95 });
       }),
-      // Сужающийся чешуйчатый хвост справа, входящий прямо в раскрытую пасть
-      h('path', { d: 'M 75 21 Q 64 17 53 19', fill: 'none', stroke: '#09090b', strokeWidth: 6.2, strokeLinecap: 'round' }),
-      h('path', { d: 'M 75 21 Q 64 17 53 19', fill: 'none', stroke: '#ffffff', strokeWidth: 3.8, strokeLinecap: 'round' }),
-      h('path', { d: 'M 73 20.5 L 55 19', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeDasharray: '1.4 1.6' }),
-      // Треугольная голова гадюки сверху по центру с ромбовидной пастью, 2 клыками и волнистым языком
-      h('g', { transform: 'translate(52, 16) rotate(-32) scale(1.28)' },
-        h('polygon', { points: '-13,3 -4,-7 7,-6 2,-1 -8,3', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
-        h('polygon', { points: '-12,4 -3,11 6,7 2,4 -7,5', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.3, strokeLinejoin: 'round' }),
-        h('polygon', { points: '5,-5 -8,3 4,6', fill: '#09090b' }),
-        h('polygon', { points: '4.2,-5.2 5.4,0.6 2.6,-3.5', fill: '#ffffff' }),
-        h('polygon', { points: '1.2,-4.2 2.4,1.2 -0.3,-2.8', fill: '#ffffff' }),
-        h('path', { d: 'M 3 3 C 8 6, 6 11, 9 15 M 8.5 13.5 L 11.5 15.2', fill: 'none', stroke: '#09090b', strokeWidth: 1.7, strokeLinecap: 'round' }),
-        h('path', { d: 'M 3 3 C 8 6, 6 11, 9 15 M 8.5 13.5 L 11.5 15.2', fill: 'none', stroke: '#ffffff', strokeWidth: 0.75, strokeLinecap: 'round' }),
-        h('circle', { cx: -3.5, cy: -3.5, r: 1.3, fill: '#09090b' })
+      // Плавно сужающийся хвост без выступающих шипов, уходящий внутрь пасти
+      h('path', { d: 'M 80 23 Q 67 17 54 18', fill: 'none', stroke: '#09090b', strokeWidth: 6.4, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 80 23 Q 67 17 54 18', fill: 'none', stroke: '#ffffff', strokeWidth: 4.0, strokeLinecap: 'butt' }),
+      h('path', { d: 'M 78 22 Q 66 17 55 18', fill: 'none', stroke: '#09090b', strokeWidth: 1.3, strokeDasharray: '1.3 1.7' }),
+      // Анатомическая гравюрная голова гадюки с узкой пастью (не перекрывает аватарку)
+      h('g', { transform: 'translate(51, 15.5) rotate(-36) scale(1.12)' },
+        // Верхняя челюсть и надбровная дуга
+        h('path', { d: 'M -13 2 C -10 -5, -2 -7.5, 6.5 -4.5 C 7.5 -3.5, 6.5 -2, 4.5 -2.2 C 0 -3.2, -5 -2, -9 2.5 Z', fill: '#ffffff', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
+        // Нижняя челюсть (узкое раскрытие пасти)
+        h('path', { d: 'M -12 3.5 C -8 9.5, -1 10, 5.5 6 C 6.2 5, 5.2 3.8, 3.8 4.2 C 0 5.5, -5 5, -9 2.8 Z', fill: '#f4f4f5', stroke: '#09090b', strokeWidth: 1.25, strokeLinejoin: 'round' }),
+        // Тёмная глотка внутри пасти (скрывает срез хвоста)
+        h('path', { d: 'M 4.5 -2.2 L -8.5 2.5 L 4 4.3 Z', fill: '#09090b' }),
+        // Гравюрная штриховка на морде и подбородке
+        h('path', { d: 'M -8 -2 L -5 -4 M -4 -3 L -1 -5 M -7 5.5 L -4 7.5', stroke: '#09090b', strokeWidth: 0.75, strokeLinecap: 'round' }),
+        // Два тонких изогнутых клыка, впившихся в хвост
+        h('path', { d: 'M 4.2 -2.6 Q 4.8 0.2 3.5 1.6', fill: 'none', stroke: '#ffffff', strokeWidth: 1.1, strokeLinecap: 'round' }),
+        h('path', { d: 'M 1.6 -2.4 Q 2.1 0.1 1.0 1.4', fill: 'none', stroke: '#ffffff', strokeWidth: 0.95, strokeLinecap: 'round' }),
+        // Тонкий изящный раздвоенный язык вдоль внутреннего контура
+        h('path', { d: 'M 3.5 4.2 C 7.5 6.2, 7.5 10, 10.5 12.5 M 9.5 11.2 L 12.2 11.8', fill: 'none', stroke: '#09090b', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        h('path', { d: 'M 3.5 4.2 C 7.5 6.2, 7.5 10, 10.5 12.5 M 9.5 11.2 L 12.2 11.8', fill: 'none', stroke: '#ffffff', strokeWidth: 0.7, strokeLinecap: 'round' }),
+        // Узкий вертикальный змеиный глаз
+        h('ellipse', { cx: -3.2, cy: -3.4, rx: 2.0, ry: 1.15, fill: '#ffffff', stroke: '#09090b', strokeWidth: 0.8 }),
+        h('line', { x1: -3.2, y1: -4.4, x2: -3.2, y2: -2.4, stroke: '#09090b', strokeWidth: 0.95 })
       )
-    ),    frame === 'molten_chain' && h(RealisticMoltenChain3D),
+    ),
+    frame === 'molten_chain' && h(RealisticMoltenChain3D),
     frame === 'crescent_crystals' && h('svg', { viewBox: '0 0 120 132', className: 'absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+44px)] z-20 pointer-events-none drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]' },
       h('defs', null, h('radialGradient', { id: 'lunarSurf', cx: '35%', cy: '35%', r: '70%' }, h('stop', { offset: '0%', stopColor: '#f8fafc' }), h('stop', { offset: '45%', stopColor: '#bae6fd' }), h('stop', { offset: '85%', stopColor: '#60a5fa' }), h('stop', { offset: '100%', stopColor: '#3730a3' }))),
       h('path', { d: 'M 44 10 A 50 50 0 1 0 106 78 A 41 41 0 1 1 44 10 Z', fill: 'url(#lunarSurf)' }),
