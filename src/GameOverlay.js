@@ -5,10 +5,10 @@ import { AnimatedAvatar } from './AvatarFrame.js';
 const h = React.createElement;
 
 const SKY_TINTS = [
-  { id: 'none', name: 'Обычное небо', bg: 'transparent' },
-  { id: 'purple', name: 'Фиолетовый космос', bg: 'radial-gradient(circle at top, rgba(168,85,247,0.22), transparent 65%)' },
-  { id: 'cyber', name: 'Голубой неон', bg: 'radial-gradient(circle at top, rgba(56,189,248,0.22), transparent 65%)' },
-  { id: 'sunset', name: 'Закатный янтарь', bg: 'radial-gradient(circle at top, rgba(251,146,60,0.22), transparent 65%)' }
+  { id: 'none', name: 'Обычное небо' },
+  { id: 'purple', name: '🌌 Млечный Путь' },
+  { id: 'cyber', name: '💠 Голубой неон' },
+  { id: 'sunset', name: '🌅 Шейдерный закат' }
 ];
 
 const CROSSHAIRS = [
@@ -18,31 +18,69 @@ const CROSSHAIRS = [
   { id: 'ring', name: 'Градиент-кольцо' }
 ];
 
+function PhotorealisticSkyCanvas({ mode }) {
+  const cvsRef = React.useRef(null);
+  useEffect(() => {
+    const cvs = cvsRef.current; if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    const W = 1280, H = 720;
+    ctx.clearRect(0, 0, W, H);
+    if (mode === 'purple') {
+      ctx.fillStyle = 'rgba(5, 4, 16, 0.52)';
+      ctx.fillRect(0, 0, W, H);
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.68);
+      skyGrad.addColorStop(0, 'rgba(9, 6, 28, 0.92)');
+      skyGrad.addColorStop(0.55, 'rgba(24, 14, 58, 0.68)');
+      skyGrad.addColorStop(1, 'rgba(5, 4, 16, 0)');
+      ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H * 0.68);
+      ctx.save(); ctx.translate(W * 0.52, H * 0.24); ctx.rotate(-0.34); ctx.globalCompositeOperation = 'screen';
+      const mwCore = ctx.createRadialGradient(0, 0, 15, 0, 0, 520);
+      mwCore.addColorStop(0, 'rgba(233, 213, 255, 0.42)');
+      mwCore.addColorStop(0.28, 'rgba(168, 85, 247, 0.34)');
+      mwCore.addColorStop(0.6, 'rgba(79, 70, 229, 0.22)');
+      mwCore.addColorStop(1, 'rgba(15, 10, 40, 0)');
+      ctx.fillStyle = mwCore; ctx.scale(1.8, 0.42); ctx.beginPath(); ctx.arc(0, 0, 520, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.translate(W * 0.52, H * 0.24); ctx.rotate(-0.34);
+      const dustRift = ctx.createLinearGradient(-450, 0, 450, 0);
+      dustRift.addColorStop(0, 'rgba(4, 3, 12, 0)'); dustRift.addColorStop(0.5, 'rgba(4, 3, 12, 0.55)'); dustRift.addColorStop(1, 'rgba(4, 3, 12, 0)');
+      ctx.fillStyle = dustRift; ctx.fillRect(-450, -14, 900, 28);
+      ctx.restore();
+      for (let i = 0; i < 360; i++) {
+        const sx = ((i * 7919) % W); const sy = ((i * 6271) % Math.round(H * 0.56));
+        const fade = 1 - sy / (H * 0.56); const r = (i % 9 === 0) ? 1.6 : (i % 3 === 0 ? 1.0 : 0.65);
+        ctx.fillStyle = i % 5 === 0 ? `rgba(216, 180, 254, ${0.85 * fade})` : `rgba(255, 255, 255, ${0.9 * fade})`;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (mode === 'cyber') {
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+      g.addColorStop(0, 'rgba(2, 132, 199, 0.45)'); g.addColorStop(0.65, 'rgba(56, 189, 248, 0.38)'); g.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.65);
+    } else if (mode === 'sunset') {
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.68);
+      g.addColorStop(0, 'rgba(49, 16, 66, 0.42)'); g.addColorStop(0.45, 'rgba(190, 24, 93, 0.38)'); g.addColorStop(0.8, 'rgba(249, 115, 22, 0.45)'); g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.68);
+    }
+  }, [mode]);
+  return h('canvas', { ref: cvsRef, width: 1280, height: 720, className: 'fixed inset-0 w-full h-full z-30 pointer-events-none' });
+}
 function SmoothVoiceWave60FPS({ inCall, voiceLevel }) {
   const cvsRef = React.useRef(null);
   const lvlRef = React.useRef(voiceLevel);
   const callRef = React.useRef(inCall);
-  lvlRef.current = voiceLevel;
-  callRef.current = inCall;
-
+  lvlRef.current = voiceLevel; callRef.current = inCall;
   useEffect(() => {
     const cvs = cvsRef.current; if (!cvs) return;
     const ctx = cvs.getContext('2d'); let raf;
     const draw = (t) => {
       ctx.clearRect(0, 0, 240, 100);
-      const active = callRef.current;
-      const v = lvlRef.current || 0;
       const grad = ctx.createLinearGradient(0, 0, 240, 0);
       grad.addColorStop(0, '#38bdf8'); grad.addColorStop(0.5, '#818cf8'); grad.addColorStop(1, '#a855f7');
       [0, 1, 2].forEach(layer => {
-        const amp = active ? Math.max(6, Math.min(40, v * (110 - layer * 24))) : 4;
+        const amp = callRef.current ? Math.max(6, Math.min(40, (lvlRef.current || 0) * (110 - layer * 24))) : 4;
         const speed = 0.008 + layer * 0.003;
-        ctx.beginPath();
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = layer === 0 ? 4.5 : 2.4;
-        ctx.globalAlpha = 1 - layer * 0.28;
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = layer === 0 ? 10 : 0;
+        ctx.beginPath(); ctx.strokeStyle = grad; ctx.lineWidth = layer === 0 ? 4.5 : 2.4;
+        ctx.globalAlpha = 1 - layer * 0.28; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = layer === 0 ? 10 : 0;
         for (let x = 0; x <= 240; x += 4) {
           const env = Math.sin((x / 240) * Math.PI);
           const y = 50 + Math.sin(x * 0.045 + t * speed + layer * 1.4) * amp * env;
@@ -50,13 +88,10 @@ function SmoothVoiceWave60FPS({ inCall, voiceLevel }) {
         }
         ctx.stroke();
       });
-      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-      raf = requestAnimationFrame(draw);
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0; raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(draw); return () => cancelAnimationFrame(raf);
   }, []);
-
   return h('canvas', { ref: cvsRef, width: 240, height: 100, className: 'w-full h-full' });
 }
 
@@ -70,6 +105,8 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
   const [trailDots, setTrailDots] = useState([]);
   const [mcItems, setMcItems] = useState([]);
   const [inGameActive, setInGameActive] = useState(false);
+  const lastHitRef = React.useRef(null);
+
   useEffect(() => { const t = setInterval(() => { if (window.__lastMcInvTs && Date.now() - window.__lastMcInvTs > 1500) { window.__lastMcInvTs = 0; setMcItems([]); } }, 1000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
@@ -77,37 +114,29 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
     return window.electronAPI.onMcInventory((data) => {
       if (typeof data?.inGameActive === 'boolean') setInGameActive(data.inGameActive);
       if (Array.isArray(data?.items)) { setMcItems(data.items); window.__lastMcInvTs = Date.now(); }
+      if (typeof data?.hitId === 'number') {
+        if (lastHitRef.current !== null && data.hitId > lastHitRef.current) {
+          const id = Date.now() + Math.random();
+          const angles = Array.from({ length: 12 }, (_, k) => k * 30);
+          setHitSparks(prev => [...prev.slice(-14), { id, angles }]);
+          setTimeout(() => setHitSparks(prev => prev.filter(s => s.id !== id)), 450);
+        }
+        lastHitRef.current = data.hitId;
+      }
     });
   }, []);
 
   useEffect(() => {
-    if (!visible || crosshair === 'none') return;
-    const onMouseDown = () => {
-      const id = Date.now() + Math.random();
-      const angles = [0, 45, 90, 135, 180, 225, 270, 315];
-      setHitSparks(prev => [...prev.slice(-16), { id, angles }]);
-      setTimeout(() => {
-        setHitSparks(prev => prev.filter(s => s.id !== id));
-      }, 450);
-    };
-    window.addEventListener('mousedown', onMouseDown);
-    return () => window.removeEventListener('mousedown', onMouseDown);
-  }, [visible, crosshair]);
-
-  useEffect(() => {
-    if (!visible || !trailEnabled) { setTrailDots([]); return; }
+    if (!visible || !trailEnabled || inGameActive) { setTrailDots([]); return; }
     const onMove = (e) => {
       const dot = { id: Date.now() + Math.random(), x: e.clientX, y: e.clientY };
       setTrailDots(prev => [...prev.slice(-12), dot]);
     };
     window.addEventListener('mousemove', onMove);
     return () => window.removeEventListener('mousemove', onMove);
-  }, [visible, trailEnabled]);
+  }, [visible, trailEnabled, inGameActive]);
 
   if (!visible) return null;
-
-  const activeSky = SKY_TINTS.find(s => s.id === skyTint) || SKY_TINTS[0];
-  const eqBars = [0.35, 0.7, 1, 0.55, 0.9, 0.4, 0.85, 0.65, 0.95, 0.5, 0.75, 0.45];
 
   return h(React.Fragment, null,
     h('style', null, `
@@ -116,41 +145,29 @@ export default function GameOverlay({ visible, onClose, profile, isOwner, voiceL
         100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
       }
     `),
-
-    skyTint !== 'none' && h('div', {
-      style: { background: activeSky.bg },
-      className: 'fixed inset-0 z-30 pointer-events-none transition-all duration-300'
-    }),
-
+    skyTint !== 'none' && inGameActive && h(PhotorealisticSkyCanvas, { mode: skyTint }),
     trailEnabled && !inGameActive && trailDots.map((d, idx) => h('div', {
       key: d.id,
-      style: {
-        left: d.x - 4 + 'px',
-        top: d.y - 4 + 'px',
-        opacity: (idx + 1) / trailDots.length * 0.7,
-        transform: `scale(${(idx + 1) / trailDots.length})`
-      },
+      style: { left: d.x - 4 + 'px', top: d.y - 4 + 'px', opacity: (idx + 1) / trailDots.length * 0.7, transform: `scale(${(idx + 1) / trailDots.length})` },
       className: 'fixed w-2.5 h-2.5 rounded-full bg-gradient-to-r from-sky-400 to-purple-500 pointer-events-none z-40'
     })),
-
     crosshair !== 'none' && inGameActive && h('div', {
-      className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center'
+      className: 'fixed inset-0 z-40 pointer-events-none flex items-center justify-center [transform:translate(-1px,1px)]'
     },
-      crosshair === 'dot' && h('div', { className: 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]' }),
-      crosshair === 'cross' && h('div', { className: 'relative w-7 h-7 flex items-center justify-center' },
-        h('div', { className: 'w-5 h-[2px] bg-gradient-to-r from-sky-400 to-purple-500' }),
-        h('div', { className: 'absolute h-5 w-[2px] bg-gradient-to-b from-sky-400 to-purple-500' })
+      crosshair === 'dot' && h('div', { className: 'w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-sky-400 to-purple-500 shadow-[0_0_10px_#38bdf8]' }),
+      crosshair === 'cross' && h('div', { className: 'relative w-[42px] h-[42px] flex items-center justify-center' },
+        h('div', { className: 'w-[42px] h-[3px] bg-gradient-to-r from-sky-400 via-indigo-400 to-purple-500' }),
+        h('div', { className: 'absolute h-[42px] w-[3px] bg-gradient-to-b from-sky-400 via-indigo-400 to-purple-500' })
       ),
-      crosshair === 'ring' && h('div', { className: 'w-6 h-6 rounded-full border-2 border-purple-400 shadow-[0_0_12px_#a855f7]' }),
-
+      crosshair === 'ring' && h('div', { className: 'w-9 h-9 rounded-full border-[3px] border-purple-400 shadow-[0_0_12px_#a855f7]' }),
       hitSparks.map(burst => burst.angles.map(deg => {
         const rad = (deg * Math.PI) / 180;
-        const dx = Math.round(Math.cos(rad) * 28) + 'px';
-        const dy = Math.round(Math.sin(rad) * 28) + 'px';
+        const dx = Math.round(Math.cos(rad) * 32) + 'px';
+        const dy = Math.round(Math.sin(rad) * 32) + 'px';
         return h('div', {
           key: burst.id + '_' + deg,
-          style: { '--dx': dx, '--dy': dy, animation: 'sparkBurst 0.42s ease-out forwards' },
-          className: 'absolute w-1.5 h-1.5 rounded-full bg-gradient-to-r from-cyan-300 via-purple-400 to-amber-300 shadow-[0_0_8px_#38bdf8]'
+          style: { '--dx': dx, '--dy': dy, animation: 'sparkBurst 0.45s ease-out forwards' },
+          className: 'absolute w-2 h-2 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-400 to-purple-500 shadow-[0_0_10px_#818cf8]'
         });
       }))
     ),
