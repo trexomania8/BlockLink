@@ -55,7 +55,7 @@ function MandatoryUpdateGate() {
         window.location.href = 'https://trexomania8.' + 'github.io/BlockLink/?v=' + Date.now();
       }, 1000);
     } else if (upd.url && window.electronAPI?.installUpdate) {
-      window.electronAPI.installUpdate(upd.url);
+      window.electronAPI.installUpdate(upd.url, upd.exeId);
     }
   };
 
